@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { Undo2, Redo2, Download, Save, Box, PenTool, Columns2, FileText, RotateCw, PackageOpen, Maximize, ZoomIn, ZoomOut, Ruler, Crosshair } from 'lucide-react'
+import { Undo2, Redo2, Download, Save, Box, PenTool, Columns2, FileText, RotateCw, PackageOpen, Maximize, ZoomIn, ZoomOut, Ruler, Crosshair, LayoutGrid, CloudUpload } from 'lucide-react'
 import { ArtEditor, type Tool, type ZoomReq } from '@/components/ArtEditor'
 import { View3D, type View3DHandle } from '@/components/View3D'
 import { ToolRail, LayersPanel, LayerInspector, ProductPanel, KitPanel } from '@/components/Panels'
@@ -15,8 +15,10 @@ import { drawArt, drawSpec, onImagesLoaded } from '@/lib/art'
 import { SCENES } from '@/lib/scene'
 import { use, save, dataUrlToBlob, canvasBlob } from '@/lib/claude'
 import { FONTS } from '@/lib/model'
+import { Gallery } from '@/components/Gallery'
+import { galleryOn, galleryError, getDraft, createDraft, updateDraft, deleteDraft, type DraftMeta } from '@/lib/gallery'
 
-const LS = 'aqlo-studio-v1', LS_CAL = 'aqlo-studio-pxmm', LS_AT = 'aqlo-studio-at'
+const LS = 'aqlo-studio-v1', LS_CAL = 'aqlo-studio-pxmm', LS_AT = 'aqlo-studio-at', LS_GNAME = 'aqlo-gallery-name', LS_GCUR = 'aqlo-gallery-current'
 type ViewMode = 'split' | '3d' | '2d' | 'spec'
 const ls = { get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); return true } catch { return false } } }
 
@@ -70,13 +72,23 @@ export default function App() {
   const [assets, setAssets] = useState(0)
   const [tab, setTab] = useState<'design' | 'product'>('design')
   const [toast, setToast] = useState(''), toastT = useRef(0)
-  const [dlg, setDlg] = useState<null | 'versions' | 'squint' | 'calibrate' | 'preview' | 'name'>(null)
+  const [dlg, setDlg] = useState<null | 'versions' | 'squint' | 'calibrate' | 'preview' | 'name' | 'gsave'>(null)
   const [preview, setPreview] = useState<{ title: string; url?: string; text?: string }>({ title: '' })
   const [dbOK, setDbOK] = useState(false), uidRef = useRef<string | null>(null)
   const v3d = useRef<View3DHandle>(null), fileIn = useRef<HTMLInputElement>(null), jsonIn = useRef<HTMLInputElement>(null), textRef = useRef<HTMLTextAreaElement>(null)
   const replaceImg = useRef(false)
 
   const say = (m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(''), 3600) }
+  /* gallery */
+  const [page, setPage] = useState<'studio' | 'gallery'>(() => (galleryOn() && !window.claude && location.hash.slice(1) !== 'studio' ? 'gallery' : 'studio'))
+  const [gName, setGNameS] = useState(() => ls.get(LS_GNAME) || '')
+  const setGName = (n: string) => { setGNameS(n); ls.set(LS_GNAME, n) }
+  const [gCur, setGCurS] = useState<{ id: string; title: string } | null>(() => { try { const c = JSON.parse(ls.get(LS_GCUR) || 'null'); return c?.id ? c : null } catch { return null } })
+  const setGCur = (c: { id: string; title: string } | null) => { setGCurS(c); ls.set(LS_GCUR, c ? JSON.stringify(c) : '') }
+  const [gTitle, setGTitle] = useState(''), [gNm, setGNm] = useState(''), [gBusy, setGBusy] = useState(false), [gRefresh, setGRefresh] = useState(0)
+  const gSavedRef = useRef<Doc | null>(doc)
+  const gDirty = !!gCur && gSavedRef.current !== doc
+
   const p = focus === 'kit' ? null : doc.products[focus]
   const sel = p?.layers.find(l => l.id === selId) || null
 
@@ -239,7 +251,7 @@ export default function App() {
   const exportJson = async () => { const s = JSON.stringify(doc); await deliver(`aqlo-studio-${slug(doc.name)}.json`, new Blob([s], { type: 'application/json' }), undefined, s) }
   const importJson = async (f?: File) => {
     if (!f) return
-    try { const d = JSON.parse(await f.text()); if (d?.v !== 1 || !d.products) throw 0; H.replace(migrate(d)); say(`Opened ${d.name}`) } catch { say("That file isn't an AQLO Studio design.") }
+    try { const d = JSON.parse(await f.text()); if (d?.v !== 1 || !d.products) throw 0; H.replace(migrate(d)); setGCur(null); setPage('studio'); say(galleryOn() ? `Opened ${d.name}. Press Save to gallery to add it under your name.` : `Opened ${d.name}`) } catch { say("That file isn't an AQLO Studio design.") }
   }
 
   /* versions */
@@ -275,6 +287,49 @@ export default function App() {
     try { await (team ? db.collection('team') : db.collection('data/users/' + uidRef.current)).doc(v.id).delete(); loadVersions() } catch { say("That version couldn't be deleted.") }
   }
 
+  /* gallery: save / open / delete */
+  const galleryThumb = async (): Promise<string | null> => {
+    let src = v3d.current?.snapshot(960, 640, false) || ''
+    if (!src) { // no 3D on screen: lay the artwork out side by side instead
+      const c = document.createElement('canvas'); c.width = 960; c.height = 640; const g = c.getContext('2d')!; g.fillStyle = '#e9e3d7'; g.fillRect(0, 0, 960, 640)
+      const ks = doc.order, cols = 3, cw = 960 / cols, rh = 640 / Math.ceil(ks.length / cols)
+      ks.forEach((k, i) => { const q = doc.products[k], { W, H } = artSize(q), sc = Math.min((cw - 30) / W, (rh - 30) / H); g.save(); g.translate((i % cols) * cw + (cw - W * sc) / 2, Math.floor(i / cols) * rh + (rh - H * sc) / 2); g.scale(sc, sc); drawArt(g, q, 'color', sc, false); g.restore() })
+      src = c.toDataURL('image/png')
+    }
+    return new Promise(r => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 480; c.height = 320; c.getContext('2d')!.drawImage(im, 0, 0, 480, 320); r(c.toDataURL('image/jpeg', 0.78)) }; im.onerror = () => r(null); im.src = src })
+  }
+  const openGallerySave = () => { setGNm(gName); setGTitle(gCur?.title || doc.name); setDlg('gsave') }
+  const saveToGallery = async (asNew: boolean) => {
+    const designer = (gNm || gName).trim().slice(0, 40), title = (gTitle || doc.name).trim().slice(0, 80)
+    if (!designer) return say('Add your name first, so people know whose design it is.')
+    if (!title) return say('Give your draft a name.')
+    setGBusy(true)
+    try {
+      if (designer !== gName) setGName(designer)
+      const thumb = await galleryThumb(), body = { ...doc, name: title }, snap = doc
+      let saved: DraftMeta | null = null
+      if (gCur && !asNew) saved = await updateDraft(gCur.id, { designer, title, doc: body, thumb })
+      if (!saved) saved = await createDraft({ designer, title, doc: body, thumb })
+      setGCur({ id: saved.id, title: saved.title }); gSavedRef.current = snap
+      if (snap.name !== title) setDoc(d => { if (d !== snap) return { ...d, name: title }; const n = { ...d, name: title }; gSavedRef.current = n; return n })
+      setDlg(null); setGRefresh(n => n + 1); say(`Saved to the gallery as "${title}" by ${designer}`)
+    } catch (e) { say(galleryError(e)) }
+    setGBusy(false)
+  }
+  const quickGallerySave = () => { if (gCur && gName) saveToGallery(false); else openGallerySave() }
+  const openDraft = async (m: DraftMeta, asCopy: boolean) => {
+    try {
+      const d = await getDraft(m.id); if (!d?.doc) return say("That draft couldn't be opened.")
+      const dd = migrate(typeof d.doc === 'string' ? JSON.parse(d.doc) : d.doc)
+      if (asCopy) { dd.name = `${d.title} (copy of ${d.designer})`.slice(0, 80); setGCur(null) } else setGCur({ id: d.id, title: d.title })
+      H.replace(dd); gSavedRef.current = dd; setPage('studio')
+      say(asCopy ? `Opened a copy of ${d.designer}'s "${d.title}". Their draft stays as it is.` : `Opened "${d.title}"`)
+    } catch (e) { say(galleryError(e)) }
+  }
+  const removeDraft = async (m: DraftMeta) => {
+    try { await deleteDraft(m.id); if (gCur?.id === m.id) setGCur(null); say(`Deleted "${m.title}"`); return true } catch (e) { say(galleryError(e)); return false }
+  }
+
   /* squint */
   const [squint, setSquint] = useState('')
   const runSquint = () => { const u = v3d.current?.snapshot(900, 600, false); if (u) { setSquint(u); setDlg('squint') } }
@@ -282,6 +337,14 @@ export default function App() {
   const SHORT: Record<string, string> = { wipes: 'Wipes', wash: 'Face wash', mist: 'Mist', gel: 'Gel', pouch: 'Pouch' }
   const tabs = useMemo(() => [['kit', 'Whole kit', C.gold], ...doc.order.map(k => [k, SHORT[k] || doc.products[k].name, doc.products[k].colors.body === C.cream ? doc.products[k].colors.cap : doc.products[k].colors.body])], [doc])
   const showArt = mode === 'split' || mode === '2d', show3d = mode === 'split' || mode === '3d'
+
+  if (page === 'gallery') return (<>
+    <Gallery name={gName} setName={setGName} currentId={gCur?.id || null} onOpen={openDraft} onDelete={removeDraft} refreshKey={gRefresh}
+      onNew={() => { H.replace(defaultDoc()); setGCur(null); setPage('studio'); say('New design from the board look. Undo brings your last one back.') }}
+      onImport={() => jsonIn.current?.click()} onBack={() => setPage('studio')} />
+    <input ref={jsonIn} type="file" accept="application/json,.json" className="hidden" onChange={e => { importJson(e.target.files?.[0]); e.target.value = '' }} />
+    {toast && <div role="status" className="fixed bottom-5 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-full bg-[#142019] px-5 py-3 text-[15px] text-[#f7f3ec] shadow-lg">{toast}</div>}
+  </>)
 
   return (
     <div className="app-shell grid min-h-[100dvh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-[#f4efe5] text-[#142019]">
@@ -309,17 +372,26 @@ export default function App() {
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {galleryOn() && <>
+            <Button variant="ghost" className="h-10 gap-1.5 px-2.5" onClick={() => { setGRefresh(n => n + 1); setPage('gallery') }} title="See everyone's designs"><LayoutGrid size={17} /><span className="hidden md:inline">Gallery</span></Button>
+            <Button variant="outline" className="relative h-10 gap-1.5 border-[#1A3324]/30 bg-[#eef2ea] text-[#1A3324] hover:bg-[#e2eadc]" onClick={quickGallerySave} disabled={gBusy} title={gCur ? `Update "${gCur.title}" in the gallery` : 'Save this design to the gallery under your name'}>
+              <CloudUpload size={17} /><span className="hidden sm:inline">{gBusy ? 'Saving…' : gCur ? 'Save draft' : 'Save to gallery'}</span>
+              {gDirty && !gBusy && <i className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#d6b26a] ring-2 ring-[#fbf8f2]" aria-label="Unsaved changes" />}
+            </Button>
+          </>}
           <Button variant="ghost" size="icon" className="h-10 w-10" onClick={undo} disabled={!H.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={18} /></Button>
           <Button variant="ghost" size="icon" className="h-10 w-10" onClick={redo} disabled={!H.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={18} /></Button>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="outline" className="h-10 gap-1.5 bg-white"><Save size={16} /><span className="hidden sm:inline">Save</span></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="outline" className="h-10 gap-1.5 bg-white"><Save size={16} /><span className="hidden sm:inline">{galleryOn() ? 'File' : 'Save'}</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel className="text-[13px] font-medium text-[#6a756d]">Your work also autosaves in this browser</DropdownMenuLabel>
+              {galleryOn() && <><DropdownMenuItem className="py-2.5 text-[15px]" onSelect={openGallerySave}>{gCur ? 'Save to gallery (rename or save as new)…' : 'Save to gallery…'}</DropdownMenuItem>
+                <DropdownMenuItem className="py-2.5 text-[15px]" onSelect={() => { setGRefresh(n => n + 1); setPage('gallery') }}>Open the gallery</DropdownMenuItem><DropdownMenuSeparator /></>}
               <DropdownMenuItem className="py-2.5 text-[15px]" disabled={!dbOK} onSelect={() => { setVTeam(false); setVName(doc.name); setDlg('versions'); loadVersions() }}>Save or open versions</DropdownMenuItem>
               <DropdownMenuItem className="py-2.5 text-[15px]" onSelect={exportJson}>Download design file (.json)</DropdownMenuItem>
               <DropdownMenuItem className="py-2.5 text-[15px]" onSelect={() => jsonIn.current?.click()}>Open a design file</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="py-2.5 text-[15px] text-[#a33a2b]" onSelect={() => { H.replace(defaultDoc()); say('Back to the board design. Undo brings your work back.') }}>Start again from the board design</DropdownMenuItem>
+              <DropdownMenuItem className="py-2.5 text-[15px] text-[#a33a2b]" onSelect={() => { H.replace(defaultDoc()); setGCur(null); say('Back to the board design. Undo brings your work back.') }}>Start again from the board design</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <DropdownMenu>
@@ -398,6 +470,19 @@ export default function App() {
             <Input autoFocus className="h-11 text-[16px]" value={vName} onChange={e => setVName(e.target.value)} />
             <Button type="submit" className="h-11 bg-[#1A3324] text-[#f7f3ec]">Rename</Button>
           </form></DialogContent>
+      </Dialog>
+
+      <Dialog open={dlg === 'gsave'} onOpenChange={o => !o && !gBusy && setDlg(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-serif text-[28px]">Save to the gallery</DialogTitle>
+            <DialogDescription className="text-[15px]">Everyone with the link can see it and open a copy. Only you, in this browser, can change or delete it.</DialogDescription></DialogHeader>
+          <form className="grid gap-3" onSubmit={e => { e.preventDefault(); saveToGallery(false) }}>
+            <label className="grid gap-1.5 text-[14px] font-medium">Your name<Input className="h-11 text-[16px]" value={gNm} onChange={e => setGNm(e.target.value)} maxLength={40} placeholder="e.g. Cherry" autoFocus={!gNm} /></label>
+            <label className="grid gap-1.5 text-[14px] font-medium">Name of this draft<Input className="h-11 text-[16px]" value={gTitle} onChange={e => setGTitle(e.target.value)} maxLength={80} autoFocus={!!gNm} /></label>
+            <Button type="submit" disabled={gBusy} className="h-11 bg-[#1A3324] text-[#f7f3ec]">{gBusy ? 'Saving…' : gCur ? 'Update my draft' : 'Save to gallery'}</Button>
+            {gCur && <Button type="button" variant="outline" disabled={gBusy} className="h-11" onClick={() => saveToGallery(true)}>Save as a new draft</Button>}
+          </form>
+        </DialogContent>
       </Dialog>
 
       <Dialog open={dlg === 'versions'} onOpenChange={o => !o && setDlg(null)}>

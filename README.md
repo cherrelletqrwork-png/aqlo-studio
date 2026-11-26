@@ -9,7 +9,14 @@ A packaging design studio for the AQLO Pocket Lab kit (Batch 001): wipes, face w
 - Turn every product a full 360°, open the caps and lid, and check the kit fits the pouch.
 - Export 3D pictures, print artwork and a supplier spec sheet.
 
-Everyone starts from the board's chosen design. Your changes are saved only in your own browser, so nobody else sees them and you don't see theirs. To keep or share a design, use **Save → Download design file** and send the file.
+The site opens on **the design wall**, a gallery of everyone's drafts:
+
+- Press **Save to gallery** in the design screen to save your draft under your name. Everyone with the link can see it.
+- Open your own drafts to keep working on them. Only the browser that saved a draft can change or delete it.
+- Open anyone else's draft as a copy. Their draft never changes.
+- To bring in a design from elsewhere, use **Bring in a design file** (a `.json` from **File → Download design file**).
+
+Drafts are stored in a free Supabase database. `supabase-setup.sql` creates the table and the rules that keep each person's drafts their own.
 
 ## For developers
 
