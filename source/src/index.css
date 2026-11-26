@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* VOICE: a calm, precise packaging studio for the AQLO team
+     IDEA: a designer's cutting mat beside a photo studio sweep
+     PICTURE: the live product itself, in 3D and as flat print artwork
+     COLOUR and TYPE: forest green ink, warm paper, gold as the one accent; Cormorant for the brand, Hanken Grotesk for tools
+     LAYOUT: tools across the top, two live views, one inspector column */
+  :root {
+    color-scheme: light;
+    --background: 40 33% 96%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 146 33% 15%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 40 30% 92%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 39 24% 82%;
+    --input: 39 24% 80%;
+    --ring: 38 50% 54%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+html,body,#root{height:100%}
+body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}
+.pasteboard{background-color:#e2dccf;background-image:radial-gradient(rgba(20,32,25,.10) 1px,transparent 1px);background-size:16px 16px}
+button:focus-visible{outline:2px solid #c99d4a;outline-offset:2px}
+@media (min-width:1024px){.app-shell{height:100dvh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
