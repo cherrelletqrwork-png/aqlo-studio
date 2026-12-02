@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Plus, FileUp, RefreshCw, ArrowRight, Copy, Trash2, Pencil } from 'lucide-react'
 import { listDrafts, myId, galleryOn, galleryError, type DraftMeta } from '@/lib/gallery'
+import { LOOKS } from '@/lib/looks'
+import { LOOK_THUMBS } from '@/lib/look-thumbs'
 
 type Props = {
   name: string; setName: (n: string) => void
@@ -10,6 +12,7 @@ type Props = {
   onOpen: (d: DraftMeta, asCopy: boolean) => void
   onDelete: (d: DraftMeta) => Promise<boolean>
   onNew: () => void; onImport: () => void; onBack: () => void
+  onOpenLook: (id: string) => void
   refreshKey: number
 }
 
@@ -23,7 +26,7 @@ const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]?
 const hue = (n: string) => { let h = 0; for (const c of n.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 const avatarBg = (n: string) => `hsl(${(hue(n) % 70) + 95} 28% ${30 + (hue(n) % 18)}%)` // stays in the green family
 
-export function Gallery({ name, setName, currentId, onOpen, onDelete, onNew, onImport, onBack, refreshKey }: Props) {
+export function Gallery({ name, setName, currentId, onOpen, onDelete, onNew, onImport, onBack, onOpenLook, refreshKey }: Props) {
   const [list, setList] = useState<DraftMeta[] | null>(null)
   const [err, setErr] = useState('')
   const [who, setWho] = useState<string | null>(null)
@@ -107,6 +110,25 @@ export function Gallery({ name, setName, currentId, onOpen, onDelete, onNew, onI
       <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-8">
         {!galleryOn() && <p className="rounded-xl bg-[#fbeed5] p-4 text-[15px] text-[#6b4a12]">The shared gallery is being set up. Your work still autosaves in this browser.</p>}
         {err && <p role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-[#fbe3dc] p-4 text-[15px] text-[#7a2a1d]">{err}<button className="underline underline-offset-2" onClick={load}>Try again</button></p>}
+
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <h2 className="font-serif text-[28px] font-semibold leading-none">New looks</h2>
+          <span className="text-[14px] text-[#6a756d]">2 Dec · print-ready on stock bottles · always here, open one to edit a copy</span>
+        </div>
+        <ul className="mb-12 grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-4">
+          {LOOKS.map(lk => (
+            <li key={lk.id} className="group flex flex-col overflow-hidden rounded-2xl bg-[#fffdf8] shadow-[0_1px_0_#e3dccd,0_10px_30px_-18px_rgba(20,32,25,.35)] ring-1 ring-[#e3dccd]">
+              <button className="relative block aspect-[3/2] w-full overflow-hidden bg-[#e9e3d7]" onClick={() => onOpenLook(lk.id)} aria-label={`Open ${lk.label}`}>
+                <img src={LOOK_THUMBS[lk.id]} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              </button>
+              <div className="flex flex-1 flex-col gap-2 p-3.5">
+                <div className="text-[16px] font-semibold leading-tight">{lk.label}</div>
+                <p className="text-[13px] leading-snug text-[#5b675e]">{lk.blurb}</p>
+                <Button className="mt-auto h-10 gap-1.5 bg-[#1A3324] text-[#f7f3ec] hover:bg-[#244432]" onClick={() => onOpenLook(lk.id)}>Open this look<ArrowRight size={15} /></Button>
+              </div>
+            </li>
+          ))}
+        </ul>
 
         {galleryOn() && <>
           <div className="mb-3 flex items-end justify-between gap-3">

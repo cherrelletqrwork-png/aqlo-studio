@@ -342,7 +342,8 @@ export default function App() {
   if (page === 'gallery') return (<>
     <Gallery name={gName} setName={setGName} currentId={gCur?.id || null} onOpen={openDraft} onDelete={removeDraft} refreshKey={gRefresh}
       onNew={() => { H.replace(defaultDoc()); setGCur(null); setPage('studio'); say('New design from the board look. Undo brings your last one back.') }}
-      onImport={() => jsonIn.current?.click()} onBack={() => setPage('studio')} />
+      onImport={() => jsonIn.current?.click()} onBack={() => setPage('studio')}
+      onOpenLook={id => { const lk = LOOKS.find(x => x.id === id); if (!lk) return; H.replace(lk.make()); setGCur(null); setPage('studio'); say(`${lk.label} opened. Undo brings your last design back. Press Save to gallery to keep your version.`) }} />
     <input ref={jsonIn} type="file" accept="application/json,.json" className="hidden" onChange={e => { importJson(e.target.files?.[0]); e.target.value = '' }} />
     {toast && <div role="status" className="fixed bottom-5 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-full bg-[#142019] px-5 py-3 text-[15px] text-[#f7f3ec] shadow-lg">{toast}</div>}
   </>)
