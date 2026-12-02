@@ -2,7 +2,7 @@
 
 export type Kind = 'tube' | 'mist' | 'wipes' | 'pouch'
 export type Fin = 'ink' | 'white' | 'mgold' | 'gold' | 'silver' | 'rose' | 'gloss' | 'emboss'
-export type BodyFin = 'matte' | 'soft' | 'satin' | 'gloss' | 'frosted'
+export type BodyFin = 'matte' | 'soft' | 'satin' | 'gloss' | 'metal' | 'frosted'
 export type Material = 'pu' | 'canvas' | 'nylon' | 'velvet'
 export type Metal = 'gold' | 'silver' | 'rose' | 'black'
 
@@ -40,11 +40,12 @@ export const SCRIPT_FONTS = ['Pinyon Script', 'Great Vibes', 'Allura', 'Alex Bru
 export const FONTS = [...BASE_FONTS, ...SCRIPT_FONTS]
 
 export const FIN_LABEL: Record<Fin, string> = { ink: 'Print ink', white: 'White ink', mgold: 'Metallic gold ink (printed)', gold: 'Gold foil', silver: 'Silver foil', rose: 'Rose gold foil', gloss: 'Spot gloss (shiny)', emboss: 'Emboss (raised)' }
-export const BODY_FIN: Record<BodyFin, { label: string; r: number; cc: number; tr?: number; sheen?: number }> = {
+export const BODY_FIN: Record<BodyFin, { label: string; r: number; cc: number; tr?: number; sheen?: number; m?: number }> = {
   matte: { label: 'Matte', r: 0.78, cc: 0 },
   soft: { label: 'Soft-touch', r: 0.92, cc: 0, sheen: 0.5 },
   satin: { label: 'Satin', r: 0.45, cc: 0.25 },
   gloss: { label: 'Gloss', r: 0.16, cc: 1 },
+  metal: { label: 'Metallic (silver/gold plated look)', r: 0.3, cc: 0.5, m: 0.9 },
   frosted: { label: 'Frosted (see-through)', r: 0.5, cc: 0.3, tr: 0.8 },
 }
 export const MATERIALS: Record<Material, string> = { pu: 'PU leather (leather-look)', canvas: 'Cotton canvas', nylon: 'Nylon', velvet: 'Velvet' }

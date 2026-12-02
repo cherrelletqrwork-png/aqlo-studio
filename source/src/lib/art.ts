@@ -113,7 +113,7 @@ export function drawLayer(g: CanvasRenderingContext2D, l: Layer, mode: Mode, pxm
 /** lid 'show' paints the wipes lid (closed) with its print, as seen from above; 'hide' leaves the tub under the lid bare (3D body). */
 export function drawArt(g: CanvasRenderingContext2D, p: Product, mode: Mode, pxmm: number, bleed = true, lid: 'show' | 'hide' = 'show') {
   const { W, H } = artSize(p), b = bleed ? BLEED : 0
-  g.fillStyle = mode === 'color' ? p.colors.body : mode === 'orm' ? orm(BODY_FIN[p.bodyFin].r, 0) : '#000000'
+  g.fillStyle = mode === 'color' ? p.colors.body : mode === 'orm' ? orm(BODY_FIN[p.bodyFin].r, BODY_FIN[p.bodyFin].m || 0) : '#000000'
   g.fillRect(-b, -b, W + 2 * b, H + 2 * b)
   const lidOn = p.kind === 'wipes'
   for (const l of p.layers) if (!lidOn || !onLid(p, l)) drawLayer(g, l, mode, pxmm)
@@ -155,7 +155,7 @@ export function lidTextures(p: Product, pxmm = 24) {
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch }
     const g = c.getContext('2d')!
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.fillStyle = m === 'color' ? p.colors.cap : m === 'orm' ? orm(BODY_FIN[p.capFin].r, 0) : '#000000'; g.fillRect(0, 0, cw, ch)
+    g.fillStyle = m === 'color' ? p.colors.cap : m === 'orm' ? orm(BODY_FIN[p.capFin].r, BODY_FIN[p.capFin].m || 0) : '#000000'; g.fillRect(0, 0, cw, ch)
     g.setTransform(pxmm, 0, 0, pxmm, -(r.x - r.w / 2) * pxmm, -(r.y - r.h / 2) * pxmm)
     for (const l of p.layers) if (onLid(p, l)) drawLayer(g, l, m, pxmm)
     if (m === 'bump') { g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'blur(1.5px)'; g.drawImage(c, 0, 0); g.filter = 'none' }

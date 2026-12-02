@@ -59,41 +59,50 @@ function setBody(p: Product, body: string, cap: string, bodyFin: Product['bodyFi
   p.metal = cap === GOLDCAP ? 'gold' : 'silver'
 }
 
-/* ---------------- Look 1: Atelier ---------------- */
-function atelier(): Doc {
-  const d = base('Look 1 · Atelier')
+/* ---------------- Atelier family ---------------- */
+interface AtelierOpt { name: string; body: (k: string) => string; ink: (k: string) => string; inkFin?: Fin; cap: string; bodyFin: Product['bodyFin']; capFin: Product['capFin']; lid?: (k: string) => string }
+function atelierLook(o: AtelierOpt): Doc {
+  const d = base(o.name)
   for (const k of ITEMS) {
-    const p = d.products[k], ink = SPECTRUM[k], [nm, sz] = NAME[k]
-    setBody(p, IVORY, k === 'wipes' ? IVORY : SILVER, 'soft', k === 'wipes' ? 'satin' : 'gloss')
+    const p = d.products[k], ink = o.ink(k), fin = o.inkFin || 'ink', [nm, sz] = NAME[k]
+    setBody(p, o.body(k), k === 'wipes' ? (o.lid ? o.lid(k) : o.body(k)) : o.cap, o.bodyFin, k === 'wipes' ? 'satin' : o.capFin)
+    if (o.cap === GOLDCAP || o.cap === SILVERCAP) p.metal = o.cap === GOLDCAP ? 'gold' : 'silver'
+    const t = (o2: Partial<TextL>) => ({ col: ink, fin, ...o2 })
     if (k === 'wipes') {
       const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
       p.layers = [
-        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, { size: 34, wt: 500, col: ink }),
-        T('Product name', nm.toUpperCase(), W / 2, D * 0.69, { font: 'Inter', size: 7.5, wt: 500, col: ink, tr: 320 }),
-        L('Hairline', W / 2, D * 0.77, 12, 0.35, ink),
-        T('Count', sz, W / 2, D * 0.84, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 120 }),
-        T('Front edge text', 'aqlo  ·  CLEANSING WIPES', W / 2, D + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 200 }),
-        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, { font: 'Inter', size: 6, wt: 600, col: ink, tr: 160 }),
-        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, col: ink }),
-        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 40 }),
-        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 120 }),
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, t({ size: 34, wt: 500 })),
+        T('Product name', nm.toUpperCase(), W / 2, D * 0.69, t({ font: 'Inter', size: 7.5, wt: 500, tr: 320 })),
+        L('Hairline', W / 2, D * 0.77, 12, 0.35, ink, fin),
+        T('Count', sz.toUpperCase(), W / 2, D * 0.84, t({ font: 'Inter', size: 6, wt: 500, tr: 160 })),
+        T('Front edge text', 'aqlo  ·  CLEANSING WIPES', W / 2, D + Tk / 2, t({ font: 'Inter', size: 6, wt: 500, tr: 200 })),
+        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, t({ font: 'Inter', size: 6, wt: 600, tr: 160 })),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.4 })),
+        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, t({ font: 'Inter', size: 6, wt: 500, tr: 40 })),
+        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, t({ font: 'Inter', size: 6, wt: 500, tr: 120 })),
       ]
       const half = ('POWERED BY PCT'.length * fs(6) * 0.76) / 2
-      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', ink, 'ink'))
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', ink, fin))
       continue
     }
     const { W, H } = artSize(p), f = W / 4, big = Math.round(H * 0.56 / 2 / 0.3528)
     p.layers = [
-      T('aqlo logo', 'aqlo', f, H * 0.38, { size: big, wt: 500, col: ink, rot: -90, lh: 1 }),
-      T('Product name', nm.toUpperCase(), f, H - 25, { font: 'Inter', size: 7, wt: 500, col: ink, tr: 300 }),
-      L('Hairline', f, H - 19.5, 10, 0.35, ink),
-      T('Size', sz, f, H - 14.5, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 100 }),
-      ...backPanel(p, ink, 'ink', 0.2),
+      T('aqlo logo', 'aqlo', f, H * 0.38, t({ size: big, wt: 500, rot: -90, lh: 1 })),
+      T('Product name', nm.toUpperCase(), f, H - 25, t({ font: 'Inter', size: 7, wt: 500, tr: 300 })),
+      L('Hairline', f, H - 19.5, 10, 0.35, ink, fin),
+      T('Size', sz.toUpperCase(), f, H - 14.5, t({ font: 'Inter', size: 6, wt: 500, tr: 120 })),
+      ...backPanel(p, ink, fin, 0.2),
     ]
   }
   pouch(d, 'atelier')
   return d
 }
+const CREAM_INK = '#efe6d2', SILVERCAP = '#d5d8dc', SILVERBODY = '#c3c7cc', SPECTRUM_BODY: Record<string, string> = { wipes: '#1A3324', wash: '#24402F', mist: '#335a43', gel: '#4b7257' }
+const atelier = () => atelierLook({ name: 'Atelier · Ivory (first try)', body: () => IVORY, ink: k => SPECTRUM[k], cap: SILVERCAP, bodyFin: 'soft', capFin: 'metal' })
+const atelierForest = () => atelierLook({ name: 'Atelier · Forest', body: () => FOREST, ink: () => CREAM_INK, cap: GOLDCAP, bodyFin: 'soft', capFin: 'metal' })
+const atelierSpectrum = () => atelierLook({ name: 'Atelier · Spectrum', body: k => SPECTRUM_BODY[k], ink: () => CREAM_INK, cap: GOLDCAP, bodyFin: 'soft', capFin: 'metal' })
+const atelierGold = () => atelierLook({ name: 'Atelier · Forest & Gold', body: () => FOREST, ink: () => MGOLD, inkFin: 'mgold', cap: GOLDCAP, bodyFin: 'soft', capFin: 'metal' })
+const atelierSilver = () => atelierLook({ name: 'Atelier · Silver', body: () => SILVERBODY, ink: () => FOREST, cap: SILVERCAP, bodyFin: 'metal', capFin: 'metal', lid: () => FOREST })
 
 /* ---------------- Look 2: Forest Noir ---------------- */
 function noir(): Doc {
@@ -229,8 +238,15 @@ function pouch(d: Doc, look: 'atelier' | 'noir' | 'specimen' | 'sugar') {
 }
 
 export const LOOKS: Look[] = [
-  { id: 'atelier', label: 'Look 1 · Atelier', blurb: 'Ivory bottles, silver caps. A tall "aqlo" up the side. Each item printed in its own green, so the kit runs dark to light.', make: atelier },
-  { id: 'noir', label: 'Look 2 · Forest Noir', blurb: 'Deep forest green bottles, gold caps, metallic gold ink only. Numbered N° 01 to 04.', make: noir },
-  { id: 'specimen', label: 'Look 3 · Specimen', blurb: 'Glossy white bottles with a fine lab-specimen frame and a big number. One dark green ink.', make: specimen },
-  { id: 'sugar', label: 'Look 4 · Sugar Line', blurb: 'Ivory bottles, gold caps. A fine gold chain of sugar rings (the PCT idea) sits at the same height on every item, so it runs on across the kit. Two inks.', make: sugarLine },
+  { id: 'forest', label: 'Atelier · Forest', blurb: 'Deep forest green bottles, cream print, gold caps. Look 1 turned inside out. Needs green stock bottles (ask Celblos).', make: atelierForest },
+  { id: 'spectrum', label: 'Atelier · Spectrum', blurb: "Each bottle its own green, dark to light (the board's colours), cream print, gold caps. Needs green stock bottles.", make: atelierSpectrum },
+  { id: 'forestgold', label: 'Atelier · Forest & Gold', blurb: 'Deep forest green bottles, metallic gold print, gold caps. The most luxe. Needs green stock bottles.', make: atelierGold },
+  { id: 'silver', label: 'Atelier · Silver', blurb: 'Silver bottles and caps, deep green print. Fits the silver bottles Celblos already showed us.', make: atelierSilver },
+  { id: 'atelier', label: 'Atelier · Ivory (first try)', blurb: 'The first version: ivory bottles, silver caps, each item printed in its own green.', make: atelier },
+]
+/** Older looks (2 Dec, first round), kept so old links still open. */
+export const OLD_LOOKS: Look[] = [
+  { id: 'noir', label: 'Forest Noir', blurb: '', make: noir },
+  { id: 'specimen', label: 'Specimen', blurb: '', make: specimen },
+  { id: 'sugar', label: 'Sugar Line', blurb: '', make: sugarLine },
 ]

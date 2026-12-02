@@ -34,7 +34,7 @@ function grainTex() {
 }
 function plastic(col: string, fin: keyof typeof BODY_FIN, extra: Partial<THREE.MeshPhysicalMaterialParameters> = {}) {
   const f = BODY_FIN[fin], rough = f.r > 0.25 && !f.tr
-  return new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: f.r, clearcoat: f.cc, clearcoatRoughness: 0.2, sheen: f.sheen || 0, sheenColor: lin('#ffffff'), transmission: f.tr || 0, thickness: f.tr ? 0.25 : 0, ...(rough ? { normalMap: grainTex(), normalScale: new THREE.Vector2(0.12, 0.12) } : {}), ...extra })
+  return new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: f.r, metalness: f.m || 0, clearcoat: f.cc, clearcoatRoughness: 0.2, sheen: f.sheen || 0, sheenColor: lin('#ffffff'), transmission: f.tr || 0, thickness: f.tr ? 0.25 : 0, ...(rough ? { normalMap: grainTex(), normalScale: new THREE.Vector2(0.12, 0.12) } : {}), ...extra })
 }
 
 /** Soft contact shadow: the dark, blurry patch where an object touches the table. */
