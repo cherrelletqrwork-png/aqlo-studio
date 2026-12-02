@@ -237,15 +237,75 @@ function pouch(d: Doc, look: 'atelier' | 'noir' | 'specimen' | 'sugar') {
   if (look === 'sugar') p.layers = [T('aqlo logo', 'aqlo', W / 2, H * 0.42, { size: 64, wt: 600, ...gf }), T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.42 + 19, { size: 15, it: true, wt: 500, ...gf }), Img('Sugar line (gold foil)', W / 2, H * 0.78, W - 24, 8, sugarChain(W - 24, 8, 0.5), 'gold'), ...back]
 }
 
+/* ---------------- Quiet family (2 Dec, from her refs: Chanel skincare, rhode, The Ordinary) ----------------
+   Small lowercase logo near the top, lots of empty space, ingredient-first lowercase names near the bottom,
+   one ink, caps the same colour as the bottle. */
+const QNAME: Record<string, [string, string, string]> = {
+  wipes: ['pct cleansing wipes', 'on-the-go cleansing cloths', '10 wipes'],
+  wash: ['pct face wash', 'gentle daily cleanser', '50 ml  /  1.7 fl oz'],
+  mist: ['pct face mist', 'light refreshing mist', '50 ml  /  1.7 fl oz'],
+  gel: ['pct soothing gel', 'lightweight water gel', '30 ml  /  1 fl oz'],
+}
+function quietLook(name: string, body: string, ink: string, bodyFin: Product['bodyFin'] = 'soft'): Doc {
+  const d = base(name)
+  for (const k of ITEMS) {
+    const p = d.products[k], [nm, desc, sz] = QNAME[k], t = (o: Partial<TextL>) => ({ col: ink, ...o })
+    setBody(p, body, body, bodyFin, 'satin'); p.metal = 'silver'
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
+      p.layers = [
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, t({ size: 24, wt: 600 })),
+        T('Product name', nm, W / 2, D * 0.7, t({ font: 'Inter', size: 9, wt: 500, tr: -10 })),
+        T('Descriptor', desc, W / 2, D * 0.78, t({ font: 'Inter', size: 6.5, wt: 400 })),
+        T('Count', sz, W / 2, D * 0.88, t({ font: 'Inter', size: 6, wt: 400 })),
+        T('Front edge text', 'aqlo   pct cleansing wipes', W / 2, D + Tk / 2, t({ font: 'Inter', size: 6.5, wt: 500 })),
+        T('Powered by PCT', 'powered by pct', W / 2 - 3, D + Tk + D * 0.22, t({ font: 'Inter', size: 6.5, wt: 500 })),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.4 })),
+        T('Bottom maker', 'aquila bioscience · singapore · batch 001', W / 2, D + Tk + D * 0.74, t({ font: 'Inter', size: 6, wt: 400 })),
+        T('Back edge maker', 'aqlo   pocket lab   batch 001', W / 2, 2 * D + Tk + Tk / 2, t({ font: 'Inter', size: 6, wt: 500 })),
+      ]
+      const half = ('powered by pct'.length * fs(6.5) * 0.55) / 2
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.4, D + Tk + D * 0.22, 4.2, 'solid', ink, 'ink'))
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, b = (3 * W) / 4
+    p.layers = [
+      T('aqlo logo', 'aqlo', f, 15, t({ size: 24, wt: 600 })),
+      T('Product name', nm, f, H - 27, t({ font: 'Inter', size: 8.5, wt: 500, tr: -10 })),
+      T('Descriptor', desc, f, H - 21, t({ font: 'Inter', size: 6.5, wt: 400 })),
+      T('Size', sz, f, H - 11, t({ font: 'Inter', size: 6, wt: 400 })),
+      T('Back logo', 'aqlo', b, 15, t({ size: 14, wt: 600 })),
+      T('Powered by PCT', 'powered by pct', b - 3, 27, t({ font: 'Inter', size: 6.5, wt: 500 })),
+      aquilaLayer(b - 3 + ('powered by pct'.length * fs(6.5) * 0.55) / 2 + 3.4, 27, 4.2, 'solid', ink, 'ink'),
+      T('Directions', HOW[k], b, H * 0.55, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.4 })),
+      T('Maker', 'aquila bioscience · singapore\nbatch 001', b, H - 14, t({ font: 'Inter', size: 6, wt: 400, lh: 1.4 })),
+    ]
+  }
+  const pw = d.products.pouch, W = pw.dims.W!, H = pw.dims.H!, gf: Partial<TextL> = { col: C.gold, fin: 'gold' }
+  pw.layers = [
+    T('aqlo logo', 'aqlo', W / 2, H * 0.3, { size: 40, wt: 600, ...gf }),
+    T('Pocket Lab', 'pocket lab', W / 2, H * 0.78, { font: 'Inter', size: 8, wt: 500, ...gf }),
+    aquilaLayer(W + W / 2, H * 0.47, 12, 'solid', C.gold, 'gold'),
+    T('Back batch tag', 'pocket lab · batch 001', W + W / 2, H * 0.47 + 12, { font: 'Inter', size: 6.5, wt: 500, ...gf }),
+  ]
+  return d
+}
+const quietWhite = () => quietLook('Quiet · Clinic White', '#f7f6f2', '#1c3527', 'soft')
+const quietStone = () => quietLook('Quiet · Stone', '#d9d2c5', '#1c3527', 'soft')
+const quietSage = () => quietLook('Quiet · Sage', '#a9b5a2', '#fbfaf6', 'soft')
+
 export const LOOKS: Look[] = [
-  { id: 'forest', label: 'Atelier · Forest', blurb: 'Deep forest green bottles, cream print, gold caps. Look 1 turned inside out. Needs green stock bottles (ask Celblos).', make: atelierForest },
-  { id: 'spectrum', label: 'Atelier · Spectrum', blurb: "Each bottle its own green, dark to light (the board's colours), cream print, gold caps. Needs green stock bottles.", make: atelierSpectrum },
-  { id: 'forestgold', label: 'Atelier · Forest & Gold', blurb: 'Deep forest green bottles, metallic gold print, gold caps. The most luxe. Needs green stock bottles.', make: atelierGold },
-  { id: 'silver', label: 'Atelier · Silver', blurb: 'Silver bottles and caps, deep green print. Fits the silver bottles Celblos already showed us.', make: atelierSilver },
+  { id: 'qwhite', label: 'Quiet · Clinic White', blurb: 'Soft white bottles and caps. Tiny logo at the top, science-style name at the bottom, lots of space (Chanel + The Ordinary feel). Fits Celblos stock.', make: quietWhite },
+  { id: 'qstone', label: 'Quiet · Stone', blurb: "Milky stone-beige bottles and caps, dark green print (rhode feel, and the board's Stone & Forest). Ask Celblos for this colour.", make: quietStone },
+  { id: 'qsage', label: 'Quiet · Sage', blurb: 'Soft sage green bottles and caps, white print (rhode feel). Ask Celblos for this colour.', make: quietSage },
   { id: 'atelier', label: 'Atelier · Ivory (first try)', blurb: 'The first version: ivory bottles, silver caps, each item printed in its own green.', make: atelier },
 ]
 /** Older looks (2 Dec, first round), kept so old links still open. */
 export const OLD_LOOKS: Look[] = [
+  { id: 'forest', label: 'Atelier · Forest', blurb: 'Deep forest green bottles, cream print, gold caps. Look 1 turned inside out. Needs green stock bottles (ask Celblos).', make: atelierForest },
+  { id: 'spectrum', label: 'Atelier · Spectrum', blurb: "Each bottle its own green, dark to light (the board's colours), cream print, gold caps. Needs green stock bottles.", make: atelierSpectrum },
+  { id: 'forestgold', label: 'Atelier · Forest & Gold', blurb: 'Deep forest green bottles, metallic gold print, gold caps. The most luxe. Needs green stock bottles.', make: atelierGold },
+  { id: 'silver', label: 'Atelier · Silver', blurb: 'Silver bottles and caps, deep green print. Fits the silver bottles Celblos already showed us.', make: atelierSilver },
   { id: 'noir', label: 'Forest Noir', blurb: '', make: noir },
   { id: 'specimen', label: 'Specimen', blurb: '', make: specimen },
   { id: 'sugar', label: 'Sugar Line', blurb: '', make: sugarLine },
