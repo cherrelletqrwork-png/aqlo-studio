@@ -10,6 +10,7 @@ import { Undo2, Redo2, Download, Save, Box, PenTool, Columns2, FileText, RotateC
 import { ArtEditor, type Tool, type ZoomReq } from '@/components/ArtEditor'
 import { View3D, type View3DHandle } from '@/components/View3D'
 import { ToolRail, LayersPanel, LayerInspector, ProductPanel, KitPanel } from '@/components/Panels'
+import { LOOKS } from '@/lib/looks'
 import { defaultDoc, migrate, aquilaLayer, AQUILA, artSize, uid, T, R, C, BLEED, clone, type Doc, type Product, type Layer } from '@/lib/model'
 import { drawArt, drawSpec, onImagesLoaded } from '@/lib/art'
 import { SCENES } from '@/lib/scene'
@@ -58,7 +59,7 @@ function readImage(file: File): Promise<{ src: string; w: number; h: number }> {
 }
 
 export default function App() {
-  const H = useHistory(() => loadLocal() || defaultDoc())
+  const H = useHistory(() => { const lk = new URLSearchParams(location.search).get('look'); const f = LOOKS.find(x => x.id === lk); return f ? f.make() : loadLocal() || defaultDoc() })
   const { doc, setDoc, undo, redo } = H
   const docRef = useRef(doc); docRef.current = doc
   const [focus, setFocus] = useState<string>(() => { const h = location.hash.slice(1); return h === 'kit' || ['wipes', 'wash', 'mist', 'gel', 'pouch'].includes(h) ? h : 'wash' })
@@ -390,6 +391,9 @@ export default function App() {
               <DropdownMenuItem className="py-2.5 text-[15px]" disabled={!dbOK} onSelect={() => { setVTeam(false); setVName(doc.name); setDlg('versions'); loadVersions() }}>Save or open versions</DropdownMenuItem>
               <DropdownMenuItem className="py-2.5 text-[15px]" onSelect={exportJson}>Download design file (.json)</DropdownMenuItem>
               <DropdownMenuItem className="py-2.5 text-[15px]" onSelect={() => jsonIn.current?.click()}>Open a design file</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="pt-2 text-[13px] font-medium text-[#6a756d]">Start from a new look (2 Dec)</DropdownMenuLabel>
+              {LOOKS.map(lk => <DropdownMenuItem key={lk.id} className="py-2.5 text-[15px]" title={lk.blurb} onSelect={() => { H.replace(lk.make()); setGCur(null); say(`${lk.label} opened. Undo brings your last design back.`) }}>{lk.label}</DropdownMenuItem>)}
               <DropdownMenuSeparator />
               <DropdownMenuItem className="py-2.5 text-[15px] text-[#a33a2b]" onSelect={() => { H.replace(defaultDoc()); setGCur(null); say('Back to the board design. Undo brings your work back.') }}>Start again from the board design</DropdownMenuItem>
             </DropdownMenuContent>

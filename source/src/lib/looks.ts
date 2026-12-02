@@ -1,0 +1,236 @@
+// New AQLO looks (2 Dec 2026), built for real silkscreen on stock bottles:
+// one solid body colour per item, one ink per item (Sugar Line uses two), no printed colour blocks, no gradients.
+import { defaultDoc, artSize, lidRect, aquilaLayer, uid, T, C, clone, type Doc, type Product, type Layer, type TextL, type LineL, type RectL, type ImgL, type Fin } from './model'
+
+export interface Look { id: string; label: string; blurb: string; make: () => Doc }
+
+const IVORY = '#f3efe6', WHITE = '#fbfaf6', SILVER = '#cfd2d5', GOLDCAP = '#cfae6a', FOREST = '#1A3324', MGOLD = '#c8a55e'
+const SPECTRUM: Record<string, string> = { wipes: '#1A3324', wash: '#2A4A36', mist: '#3D6249', gel: '#557C5F' }
+const NUM: Record<string, string> = { wipes: '01', wash: '02', mist: '03', gel: '04' }
+const NAME: Record<string, [string, string]> = { wipes: ['Cleansing Wipes', '10 wipes'], wash: ['Face Wash', '50 ml · 1.7 fl oz'], mist: ['Everyday Mist', '50 ml · 1.7 fl oz'], gel: ['Soothing Gel', '30 ml · 1 fl oz'] }
+const HOW: Record<string, string> = {
+  wipes: 'Lift the lid, pull one wipe,\nthen press the lid shut.',
+  wash: 'Squeeze a little onto wet\nhands, lather, rinse well.',
+  mist: 'Hold 20 cm away, close\neyes, mist over face.',
+  gel: 'Smooth a thin layer\nonto clean skin.',
+}
+const ITEMS = ['wipes', 'wash', 'mist', 'gel'] as const
+
+const L = (name: string, x: number, y: number, w: number, sw: number, col: string, fin: Fin = 'ink'): LineL => ({ id: uid(), name, x, y, rot: 0, op: 1, fin, type: 'line', w, sw, col })
+const Box = (name: string, x: number, y: number, w: number, h: number, col: string, sw = 0.35, rad = 0): RectL => ({ id: uid(), name, x, y, rot: 0, op: 1, fin: 'ink', type: 'rect', w, h, rad, fill: 'transparent', stroke: col, sw })
+const Img = (name: string, x: number, y: number, w: number, h: number, svg: string, fin: Fin): ImgL => ({ id: uid(), name, x, y, rot: 0, op: 1, fin, type: 'image', w, h, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) })
+
+/** A chain of sugar rings (the PCT idea) as one fine line, sized in mm so it prints at a real stroke width. */
+function sugarChain(wmm: number, hmm: number, stroke = 0.42) {
+  const r = hmm * 0.36, step = r * 2.6, cy = hmm / 2, pts: string[] = []
+  let x = r + 0.6, i = 0, prev: [number, number] | null = null
+  while (x + r < wmm - 0.6) {
+    const yy = cy + (i % 2 ? -1 : 1) * hmm * 0.1
+    const hex = Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 6 + (k * Math.PI) / 3; return [x + r * Math.cos(a), yy + r * Math.sin(a)] as [number, number] })
+    pts.push(`<polygon points="${hex.map(p => p.map(v => v.toFixed(2)).join(',')).join(' ')}"/>`)
+    pts.push(`<circle cx="${(x + r * Math.cos(-Math.PI / 6)).toFixed(2)}" cy="${(yy + r * Math.sin(-Math.PI / 6)).toFixed(2)}" r="${(r * 0.2).toFixed(2)}"/>`)
+    if (prev) pts.push(`<line x1="${prev[0].toFixed(2)}" y1="${prev[1].toFixed(2)}" x2="${(x - r * 0.87).toFixed(2)}" y2="${yy.toFixed(2)}"/>`)
+    prev = [x + r * 0.87, yy]; x += step; i++
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wmm.toFixed(2)} ${hmm.toFixed(2)}" width="${Math.round(wmm * 24)}" height="${Math.round(hmm * 24)}"><g fill="none" stroke="#000" stroke-width="${stroke}" stroke-linejoin="round" stroke-linecap="round">${pts.join('')}</g></svg>`
+}
+
+function base(name: string): Doc {
+  const d = defaultDoc(); d.name = name; return clone(d)
+}
+const fs = (pt: number) => pt * 0.3528
+
+/** Back of a bottle or tube: Powered by PCT + Aquila stamp, directions, maker. One ink, all text 6 pt or bigger. */
+function backPanel(p: Product, ink: string, fin: Fin = 'ink', top = 0.18): Layer[] {
+  const { W, H } = artSize(p), b = (3 * W) / 4, k = p.key
+  const pct = T('Powered by PCT', 'POWERED BY PCT', b - 3, H * top, { font: 'Inter', size: 6, wt: 600, col: ink, fin, tr: 160 })
+  const half = ('POWERED BY PCT'.length * fs(6) * (0.6 + 0.16)) / 2
+  return [
+    T('Back logo', 'aqlo', b, H * top - 9, { size: 16, wt: 600, col: ink, fin }),
+    pct,
+    aquilaLayer(b - 3 + half + 3.2, H * top, 4.2, 'solid', ink, fin),
+    T('Directions', HOW[k], b, H * (top + 0.28), { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, col: ink, fin }),
+    T('Maker', 'Aquila Bioscience · Singapore\nBatch 001', b, H * (top + 0.52), { font: 'Inter', size: 6, wt: 500, lh: 1.4, col: ink, fin, tr: 40 }),
+  ]
+}
+
+function setBody(p: Product, body: string, cap: string, bodyFin: Product['bodyFin'], capFin: Product['capFin']) {
+  p.colors = { ...p.colors, body, cap }; p.bodyFin = bodyFin; p.capFin = capFin
+  p.metal = cap === GOLDCAP ? 'gold' : 'silver'
+}
+
+/* ---------------- Look 1: Atelier ---------------- */
+function atelier(): Doc {
+  const d = base('Look 1 · Atelier')
+  for (const k of ITEMS) {
+    const p = d.products[k], ink = SPECTRUM[k], [nm, sz] = NAME[k]
+    setBody(p, IVORY, k === 'wipes' ? IVORY : SILVER, 'soft', k === 'wipes' ? 'satin' : 'gloss')
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
+      p.layers = [
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, { size: 34, wt: 500, col: ink }),
+        T('Product name', nm.toUpperCase(), W / 2, D * 0.69, { font: 'Inter', size: 7.5, wt: 500, col: ink, tr: 320 }),
+        L('Hairline', W / 2, D * 0.77, 12, 0.35, ink),
+        T('Count', sz, W / 2, D * 0.84, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 120 }),
+        T('Front edge text', 'aqlo  ·  CLEANSING WIPES', W / 2, D + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 200 }),
+        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, { font: 'Inter', size: 6, wt: 600, col: ink, tr: 160 }),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, col: ink }),
+        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 40 }),
+        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 120 }),
+      ]
+      const half = ('POWERED BY PCT'.length * fs(6) * 0.76) / 2
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', ink, 'ink'))
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, big = Math.round(H * 0.56 / 2 / 0.3528)
+    p.layers = [
+      T('aqlo logo', 'aqlo', f, H * 0.38, { size: big, wt: 500, col: ink, rot: -90, lh: 1 }),
+      T('Product name', nm.toUpperCase(), f, H - 25, { font: 'Inter', size: 7, wt: 500, col: ink, tr: 300 }),
+      L('Hairline', f, H - 19.5, 10, 0.35, ink),
+      T('Size', sz, f, H - 14.5, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 100 }),
+      ...backPanel(p, ink, 'ink', 0.2),
+    ]
+  }
+  pouch(d, 'atelier')
+  return d
+}
+
+/* ---------------- Look 2: Forest Noir ---------------- */
+function noir(): Doc {
+  const d = base('Look 2 · Forest Noir')
+  for (const k of ITEMS) {
+    const p = d.products[k], [nm, sz] = NAME[k], g: Partial<TextL> = { col: MGOLD, fin: 'mgold' }
+    setBody(p, FOREST, k === 'wipes' ? FOREST : GOLDCAP, 'soft', 'gloss')
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
+      p.layers = [
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, { size: 32, wt: 600, ...g }),
+        T('Number', `N° ${NUM[k]}`, 18, 10, { font: 'Instrument Serif', size: 11, wt: 400, it: true, ...g, al: 'left' }),
+        T('Product name', nm.toUpperCase(), W / 2, D * 0.7, { font: 'Italiana', size: 12, wt: 400, tr: 220, ...g }),
+        L('Gold rule', W / 2, D * 0.79, 14, 0.35, MGOLD, 'mgold'),
+        T('Count', sz.toUpperCase(), W / 2, D * 0.86, { font: 'Inter', size: 6, wt: 500, tr: 200, ...g }),
+        T('Front edge text', 'aqlo  ·  N° 01  ·  CLEANSING WIPES', W / 2, D + Tk / 2, { font: 'Inter', size: 6, wt: 500, tr: 200, ...g }),
+        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, { font: 'Inter', size: 6, wt: 600, tr: 160, ...g }),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, ...g }),
+        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, { font: 'Inter', size: 6, wt: 500, tr: 40, ...g }),
+        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, { font: 'Inter', size: 6, wt: 500, tr: 120, ...g }),
+      ]
+      const half = ('POWERED BY PCT'.length * fs(6) * 0.76) / 2
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', MGOLD, 'mgold'))
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4
+    p.layers = [
+      T('Number', `N° ${NUM[k]}`, f, H * 0.13, { font: 'Instrument Serif', size: 12, wt: 400, it: true, ...g }),
+      T('aqlo logo', 'aqlo', f, H * 0.4, { size: Math.round(W * 0.27), wt: 600, ...g }),
+      L('Gold rule', f, H * 0.53, 12, 0.35, MGOLD, 'mgold'),
+      T('Product name', nm.toUpperCase().replace(' ', '\n'), f, H * 0.66, { font: 'Italiana', size: 11, wt: 400, tr: 220, lh: 1.25, ...g }),
+      T('Size', sz.toUpperCase(), f, H - 10, { font: 'Inter', size: 6, wt: 500, tr: 160, ...g }),
+      ...backPanel(p, MGOLD, 'mgold', 0.2),
+    ]
+  }
+  pouch(d, 'noir')
+  return d
+}
+
+/* ---------------- Look 3: Specimen ---------------- */
+function specimen(): Doc {
+  const d = base('Look 3 · Specimen')
+  const ink = '#1c3527'
+  for (const k of ITEMS) {
+    const p = d.products[k], [nm, sz] = NAME[k], mono: Partial<TextL> = { font: 'Space Grotesk', wt: 500, col: ink }
+    setBody(p, WHITE, k === 'wipes' ? WHITE : SILVER, 'gloss', 'gloss')
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
+      p.layers = [
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, { size: 32, wt: 600, col: ink }),
+        Box('Specimen frame', W / 2, D * 0.77, W - 2 * 10 - 12, D * 0.34, ink),
+        T('Specimen no.', 'SPECIMEN 01', 24, D * 0.66, { ...mono, size: 6, tr: 160, al: 'left' }),
+        T('Number', '01', W - 26, D * 0.77, { font: 'Instrument Serif', size: 40, wt: 400, col: ink }),
+        T('Product name', nm, 24, D * 0.77, { font: 'Instrument Serif', size: 15, wt: 400, col: ink, al: 'left' }),
+        T('Data line', `PCT  ·  ${sz.toUpperCase()}  ·  BATCH 001`, 24, D * 0.88, { ...mono, size: 6, tr: 120, al: 'left' }),
+        T('Front edge text', 'aqlo  ·  SPECIMEN 01  ·  CLEANSING WIPES', W / 2, D + Tk / 2, { ...mono, size: 6, tr: 160 }),
+        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, { ...mono, size: 6, wt: 600, tr: 160 }),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, col: ink }),
+        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, { ...mono, size: 6, tr: 40 }),
+        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, { ...mono, size: 6, tr: 120 }),
+      ]
+      const half = ('POWERED BY PCT'.length * fs(6) * 0.76) / 2
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', ink, 'ink'))
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, bw = Math.min(W / 2 - 9, 40), x0 = f - bw / 2 + 3.5
+    p.layers = [
+      T('aqlo logo', 'aqlo', f, H * 0.13, { size: Math.round(W * 0.2), wt: 600, col: ink }),
+      Box('Specimen frame', f, H * 0.6, bw, H * 0.62, ink),
+      T('Specimen no.', `SPECIMEN ${NUM[k]}`, x0, H * 0.36, { ...mono, size: 6, tr: 160, al: 'left' }),
+      L('Rule', f, H * 0.41, bw, 0.35, ink),
+      T('Number', NUM[k], f, H * 0.54, { font: 'Instrument Serif', size: Math.round(H * 0.6), wt: 400, col: ink }),
+      T('Product name', nm.replace(' ', '\n'), f, H * 0.74, { font: 'Instrument Serif', size: 13, wt: 400, lh: 1, col: ink }),
+      T('Data line', `PCT · ${sz.split(' · ')[0].toUpperCase()}`, x0, H * 0.86, { ...mono, size: 6, tr: 120, al: 'left' }),
+      ...backPanel(p, ink, 'ink', 0.2),
+    ]
+  }
+  pouch(d, 'specimen')
+  return d
+}
+
+/* ---------------- Look 4: Sugar Line (2 inks) ---------------- */
+function sugarLine(): Doc {
+  const d = base('Look 4 · Sugar Line')
+  const ink = FOREST
+  // One gold chain of sugar rings at the SAME height from the table on every bottle, so the line runs on across the kit.
+  const LINE_FROM_TABLE = 38
+  for (const k of ITEMS) {
+    const p = d.products[k], [nm, sz] = NAME[k]
+    setBody(p, IVORY, k === 'wipes' ? IVORY : GOLDCAP, 'soft', 'gloss')
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p)
+      p.layers = [
+        T('aqlo logo', 'aqlo', lid.x, lid.y - 1, { size: 32, wt: 600, col: ink }),
+        Img('Sugar line (gold)', W / 2, D * 0.62, W - 2, 8, sugarChain(W - 2, 8), 'mgold'),
+        T('Product name', nm, W / 2, D * 0.79, { size: 15, wt: 500, it: true, col: ink }),
+        T('Count', sz.toUpperCase(), W / 2, D * 0.89, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 200 }),
+        T('Front edge text', 'aqlo  ·  CLEANSING WIPES', W / 2, D + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 200 }),
+        T('Powered by PCT', 'POWERED BY PCT', W / 2 - 3, D + Tk + D * 0.22, { font: 'Inter', size: 6, wt: 600, col: ink, tr: 160 }),
+        T('Directions', HOW.wipes, W / 2, D + Tk + D * 0.46, { font: 'Inter', size: 6.5, wt: 400, lh: 1.4, col: ink }),
+        T('Bottom maker', 'Aquila Bioscience · Singapore · Batch 001', W / 2, D + Tk + D * 0.74, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 40 }),
+        T('Back edge maker', 'aqlo  ·  Pocket Lab  ·  Batch 001', W / 2, 2 * D + Tk + Tk / 2, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 120 }),
+      ]
+      const half = ('POWERED BY PCT'.length * fs(6) * 0.76) / 2
+      p.layers.push(aquilaLayer(W / 2 - 3 + half + 3.2, D + Tk + D * 0.22, 4.2, 'solid', ink, 'ink'))
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4
+    // height of artwork y above the table: tubes stand on the cap, the mist stands on its base
+    const capH = p.kind === 'tube' ? Math.round(p.dims.D! * 0.5) + 6 : 0
+    const yLine = Math.min(H - 6, Math.max(H * 0.55, capH + H - LINE_FROM_TABLE))
+    p.layers = [
+      T('aqlo logo', 'aqlo', f, H * 0.17, { size: Math.round(W * 0.24), wt: 600, col: ink }),
+      T('Product name', nm.replace(' ', '\n'), f, H * 0.36, { size: 13, wt: 500, it: true, lh: 1.05, col: ink }),
+      T('Size', sz.toUpperCase(), f, H * 0.5, { font: 'Inter', size: 6, wt: 500, col: ink, tr: 160 }),
+      Img('Sugar line (gold)', W / 2, yLine, W, 8, sugarChain(W, 8), 'mgold'),
+      ...backPanel(p, ink, 'ink', 0.16),
+    ]
+  }
+  pouch(d, 'sugar')
+  return d
+}
+
+/** Pouch: board's Forest & Gold (dark green, gold zip). Gold FOIL only here (decided 1 Dec). Layout echoes each look. */
+function pouch(d: Doc, look: 'atelier' | 'noir' | 'specimen' | 'sugar') {
+  const p = d.products.pouch, W = p.dims.W!, H = p.dims.H!, gf: Partial<TextL> = { col: C.gold, fin: 'gold' }
+  p.colors = { ...p.colors, body: '#163021', zip: C.gold }; p.metal = 'gold'; p.material = 'pu'; p.bodyFin = 'satin'
+  const back = [aquilaLayer(W + W / 2, H * 0.47, 14, 'solid', C.gold, 'gold'), T('Back batch tag', 'POCKET LAB  ·  BATCH 001', W + W / 2, H * 0.47 + 14, { font: 'Inter', size: 6, wt: 500, tr: 200, ...gf })]
+  if (look === 'atelier') p.layers = [T('aqlo logo', 'aqlo', W / 2, H * 0.47, { size: 84, wt: 500, ...gf }), T('Pocket Lab', 'POCKET LAB', W / 2, H * 0.47 + 22, { font: 'Inter', size: 7, wt: 500, tr: 420, ...gf }), ...back]
+  if (look === 'noir') p.layers = [T('Number', 'N° 01 — 04', W / 2, H * 0.2, { font: 'Instrument Serif', size: 12, it: true, wt: 400, ...gf }), T('aqlo logo', 'aqlo', W / 2, H * 0.47, { size: 64, wt: 600, ...gf }), L('Gold rule', W / 2, H * 0.47 + 15, 16, 0.4, C.gold, 'gold'), T('Pocket Lab', 'POCKET LAB', W / 2, H * 0.47 + 22, { font: 'Italiana', size: 12, wt: 400, tr: 260, ...gf }), ...back]
+  if (look === 'specimen') p.layers = [T('aqlo logo', 'aqlo', W / 2, H * 0.4, { size: 64, wt: 600, ...gf }), { ...Box('Specimen frame', W / 2, H * 0.66, 92, 16, C.gold, 0.4), fin: 'gold' as Fin }, T('Specimen tag', 'POCKET LAB  ·  SPECIMENS 01 — 04', W / 2, H * 0.66, { font: 'Space Grotesk', size: 7, wt: 500, tr: 180, ...gf }), ...back]
+  if (look === 'sugar') p.layers = [T('aqlo logo', 'aqlo', W / 2, H * 0.42, { size: 64, wt: 600, ...gf }), T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.42 + 19, { size: 15, it: true, wt: 500, ...gf }), Img('Sugar line (gold foil)', W / 2, H * 0.78, W - 24, 8, sugarChain(W - 24, 8, 0.5), 'gold'), ...back]
+}
+
+export const LOOKS: Look[] = [
+  { id: 'atelier', label: 'Look 1 · Atelier', blurb: 'Ivory bottles, silver caps. A tall "aqlo" up the side. Each item printed in its own green, so the kit runs dark to light.', make: atelier },
+  { id: 'noir', label: 'Look 2 · Forest Noir', blurb: 'Deep forest green bottles, gold caps, metallic gold ink only. Numbered N° 01 to 04.', make: noir },
+  { id: 'specimen', label: 'Look 3 · Specimen', blurb: 'Glossy white bottles with a fine lab-specimen frame and a big number. One dark green ink.', make: specimen },
+  { id: 'sugar', label: 'Look 4 · Sugar Line', blurb: 'Ivory bottles, gold caps. A fine gold chain of sugar rings (the PCT idea) sits at the same height on every item, so it runs on across the kit. Two inks.', make: sugarLine },
+]

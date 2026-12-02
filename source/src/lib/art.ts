@@ -36,8 +36,9 @@ const METAL_STOPS: Record<string, string[]> = {
   gold: ['#f3e0a8', '#c49a49', '#efd394', '#b48a3e'],
   silver: ['#f6f6f6', '#a7abb1', '#e8eaec', '#8c9096'],
   rose: ['#f6d0bd', '#b9786a', '#f0c3ae', '#a6685b'],
+  mgold: ['#e2c88e', '#b8924f', '#d9bd7f', '#aa8647'],
 }
-const isFoil = (f: Fin) => f === 'gold' || f === 'silver' || f === 'rose'
+const isFoil = (f: Fin) => f === 'gold' || f === 'silver' || f === 'rose' || f === 'mgold'
 const orm = (r: number, m: number) => `rgb(0,${Math.round(r * 255)},${Math.round(m * 255)})`
 
 function grad(g: CanvasRenderingContext2D, f: Fin, h: number) {
@@ -47,8 +48,8 @@ function grad(g: CanvasRenderingContext2D, f: Fin, h: number) {
 }
 function style(g: CanvasRenderingContext2D, l: Layer, mode: Mode, col: string, h: number): string | CanvasGradient | null {
   if (mode === 'color') return isFoil(l.fin) ? grad(g, l.fin, h) : l.fin === 'white' ? '#ffffff' : col
-  if (mode === 'orm') return isFoil(l.fin) ? orm(0.2, 1) : l.fin === 'gloss' ? orm(0.05, 0) : null
-  return l.fin === 'emboss' ? '#ffffff' : isFoil(l.fin) ? '#3a3a3a' : null
+  if (mode === 'orm') return l.fin === 'mgold' ? orm(0.4, 0.75) : isFoil(l.fin) ? orm(0.2, 1) : l.fin === 'gloss' ? orm(0.05, 0) : null
+  return l.fin === 'emboss' ? '#ffffff' : isFoil(l.fin) && l.fin !== 'mgold' ? '#3a3a3a' : null
 }
 
 function maskImage(g: CanvasRenderingContext2D, im: HTMLImageElement, w: number, h: number, st: string | CanvasGradient | null, f: Fin, pxmm: number) {

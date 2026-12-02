@@ -1,7 +1,7 @@
 // Data model for AQLO Studio: products, layers, presets and the default (board-approved) designs.
 
 export type Kind = 'tube' | 'mist' | 'wipes' | 'pouch'
-export type Fin = 'ink' | 'white' | 'gold' | 'silver' | 'rose' | 'gloss' | 'emboss'
+export type Fin = 'ink' | 'white' | 'mgold' | 'gold' | 'silver' | 'rose' | 'gloss' | 'emboss'
 export type BodyFin = 'matte' | 'soft' | 'satin' | 'gloss' | 'frosted'
 export type Material = 'pu' | 'canvas' | 'nylon' | 'velvet'
 export type Metal = 'gold' | 'silver' | 'rose' | 'black'
@@ -39,7 +39,7 @@ export const BASE_FONTS = ['Cormorant Garamond', 'Inter', 'Fraunces', 'Playfair 
 export const SCRIPT_FONTS = ['Pinyon Script', 'Great Vibes', 'Allura', 'Alex Brush', 'Parisienne', 'Tangerine', 'Italianno', 'Mrs Saint Delafield']
 export const FONTS = [...BASE_FONTS, ...SCRIPT_FONTS]
 
-export const FIN_LABEL: Record<Fin, string> = { ink: 'Print ink', white: 'White ink', gold: 'Gold foil', silver: 'Silver foil', rose: 'Rose gold foil', gloss: 'Spot gloss (shiny)', emboss: 'Emboss (raised)' }
+export const FIN_LABEL: Record<Fin, string> = { ink: 'Print ink', white: 'White ink', mgold: 'Metallic gold ink (printed)', gold: 'Gold foil', silver: 'Silver foil', rose: 'Rose gold foil', gloss: 'Spot gloss (shiny)', emboss: 'Emboss (raised)' }
 export const BODY_FIN: Record<BodyFin, { label: string; r: number; cc: number; tr?: number; sheen?: number }> = {
   matte: { label: 'Matte', r: 0.78, cc: 0 },
   soft: { label: 'Soft-touch', r: 0.92, cc: 0, sheen: 0.5 },
