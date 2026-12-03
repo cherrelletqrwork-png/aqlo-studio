@@ -365,7 +365,33 @@ function briefLook(name: string, body: string, cap: string, ink: string, bodyFin
 const briefGreen = () => briefLook('Brief A · Green & ivory', '#1F3626', '#1F3626', '#EAE4D9', 'soft', 'black')
 const briefIvory = () => briefLook('Brief B · Ivory & green', '#ECE7DE', '#EAE4D9', '#1F3626', 'matte', 'silver')
 
+/* ---------------- Hidden giant logo (3 Dec, Cherrelle's pick) ----------------
+   Brief A layout, but the logo becomes a huge clear spot-gloss "aqlo" on matte green.
+   It is tone-on-tone, so you only see it when light catches it. Ivory ink stays small. */
+const HIDDEN = '#1B3022'
+function hiddenLook(): Doc {
+  const d = briefLook('Hidden logo · Forest', '#1F3626', '#1F3626', '#EAE4D9', 'matte', 'black')
+  d.name = 'Hidden logo · Forest'
+  for (const k of ITEMS) {
+    const p = d.products[k]
+    if (k === 'wipes') {
+      const lid = lidRect(p)
+      p.layers = p.layers.map(l => l.name === 'aqlo logo (lid)'
+        ? T('Giant aqlo (clear gloss, lid)', 'aqlo', lid.x, lid.y - 1, { size: 92, wt: 500, col: HIDDEN, fin: 'gloss' })
+        : l)
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, top = 10, bottom = H - 50
+    const span = bottom - top, sizePt = Math.min(span / 1.72, (W / 2) * 0.78) / 0.3528
+    p.layers = p.layers.filter(l => l.name !== 'aqlo logo')
+    p.layers.unshift({ ...T('Giant aqlo (clear gloss)', 'aqlo', f, top + span / 2, { size: Math.round(sizePt), wt: 500, col: HIDDEN, fin: 'gloss', lh: 1 }), rot: -90 })
+    p.layers.push(T('Small brand line', 'aqlo  ·  pocket lab', f, H - 5.5, { font: 'Inter', size: 6, wt: 500, tr: 160, col: '#EAE4D9' }))
+  }
+  return d
+}
+
 export const LOOKS: Look[] = [
+  { id: 'hidden', label: 'Hidden logo · Forest', blurb: 'Your pick. A giant "aqlo" in clear spot gloss runs up each matte green bottle. Tone on tone: it only shows when light hits it. Small ivory names. Gloss is clear varnish: one extra screen, no extra colour.', make: hiddenLook },
   { id: 'briefA', label: 'Brief A · Green & ivory', blurb: 'Your 3 Dec brief. Matte green bottles and caps, one ivory ink, bigger type. 01 wipes, 02 wash 100 ml, 03 mist 100 ml, 04 cream (50 ml tube).', make: briefGreen },
   { id: 'briefB', label: 'Brief B · Ivory & green', blurb: 'Same layout, matte ivory bottles and caps, one green ink. More clinical.', make: briefIvory },
   { id: 'qwhite', label: 'Quiet · Clinic White', blurb: 'Soft white bottles and caps. Tiny logo at the top, science-style name at the bottom, lots of space (Chanel + The Ordinary feel). Fits Celblos stock.', make: quietWhite },
