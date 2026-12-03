@@ -1,6 +1,6 @@
 // New AQLO looks (2 Dec 2026), built for real silkscreen on stock bottles:
 // one solid body colour per item, one ink per item (Sugar Line uses two), no printed colour blocks, no gradients.
-import { defaultDoc, artSize, lidRect, aquilaLayer, uid, T, C, clone, type Doc, type Product, type Layer, type TextL, type LineL, type RectL, type ImgL, type Fin } from './model'
+import { defaultDoc, artSize, lidRect, PRESETS, aquilaLayer, uid, T, C, clone, type Doc, type Product, type Layer, type TextL, type LineL, type RectL, type ImgL, type Fin } from './model'
 
 export interface Look { id: string; label: string; blurb: string; make: () => Doc }
 
@@ -294,7 +294,80 @@ const quietWhite = () => quietLook('Quiet · Clinic White', '#f7f6f2', '#1c3527'
 const quietStone = () => quietLook('Quiet · Stone', '#d9d2c5', '#1c3527', 'soft')
 const quietSage = () => quietLook('Quiet · Sage', '#a9b5a2', '#fbfaf6', 'soft')
 
+
+/* ---------------- Brief looks (3 Dec): Cherrelle's luxury brief ---------------- */
+const BNAME: Record<string, [string, string, string, string, string]> = {
+  // [tab name, front name, descriptor, size, preset]
+  wipes: ['01 facial wipes', '01  facial wipes', 'cleansing wipes  /  pct', '10 wipes', 'w10'],
+  wash: ['02 face wash', '02  face wash', 'gel cleanser  /  pct', '100 ml  /  3.38 fl oz', 't100'],
+  mist: ['03 face mist', '03  face mist', 'hydrating mist  /  pct', '100 ml  /  3.38 fl oz', 'm100'],
+  gel: ['04 face cream', '04  face cream', 'moisture cream  /  pct', '50 ml  /  1.69 fl oz', 't50'],
+}
+const BHOW: Record<string, string> = {
+  wipes: 'pull one wipe, sweep over\nface and hands. press lid shut.',
+  wash: 'massage onto wet skin,\nthen rinse well.',
+  mist: 'close eyes and mist over\nface from 20 cm.',
+  gel: 'smooth a little over\nclean skin, morning and night.',
+}
+function briefLook(name: string, body: string, cap: string, ink: string, bodyFin: Product['bodyFin'], metal: Product['metal']): Doc {
+  const d = base(name)
+  for (const k of ITEMS) {
+    const p = d.products[k], [tab, nm, desc, sz, preset] = BNAME[k], t = (o: Partial<TextL>) => ({ col: ink, ...o })
+    const pr = PRESETS[p.kind].find(x => x.id === preset)
+    if (pr) { p.preset = preset; p.dims = { ...pr.dims } }
+    p.name = tab
+    setBody(p, body, cap, bodyFin, 'matte'); p.metal = metal
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, Tk = p.dims.T!, lid = lidRect(p), by = D + Tk
+      p.layers = [
+        T('aqlo logo (lid)', 'aqlo', lid.x, lid.y, t({ size: 30, wt: 500 })),
+        L('Rule', W / 2, D * 0.6, 8, 0.35, ink),
+        T('Product name', nm, W / 2, D * 0.68, t({ font: 'Inter', size: 12, wt: 500, tr: 60 })),
+        T('Descriptor', desc, W / 2, D * 0.77, t({ font: 'Inter', size: 8.5, wt: 500, tr: 40 })),
+        T('Count', sz, W / 2, D * 0.9, t({ font: 'Inter', size: 7.5, wt: 500, tr: 100 })),
+        T('Front edge', 'aqlo   ·   01 facial wipes', W / 2, D + Tk / 2, t({ font: 'Inter', size: 7, wt: 500, tr: 100 })),
+        T('How to use title', 'how to use', W * 0.3, by + D * 0.2, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+        T('How to use', BHOW.wipes, W * 0.3, by + D * 0.34, t({ font: 'Inter', size: 7, wt: 400, lh: 1.45 })),
+        T('Ingredients title', 'ingredients', W * 0.3, by + D * 0.56, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+        T('Ingredients', '[full ingredient list\nfrom the manufacturer]', W * 0.3, by + D * 0.68, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+        aquilaLayer(W * 0.72, by + D * 0.22, 7, 'solid', ink, 'ink'),
+        T('By Aquila', 'by Aquila Bioscience', W * 0.72, by + D * 0.36, t({ font: 'Inter', size: 7, wt: 500, tr: 60 })),
+        T('Company', '[company address]\nmade in [country]', W * 0.72, by + D * 0.5, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+        T('Back edge', 'aqlo   ·   pocket lab', W / 2, 2 * D + Tk + Tk / 2, t({ font: 'Inter', size: 7, wt: 500, tr: 100 })),
+      ]
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, b = (3 * W) / 4, small = k === 'gel'
+    p.layers = [
+      T('aqlo logo', 'aqlo', f, small ? 20 : 24, t({ size: small ? 30 : 34, wt: 500 })),
+      L('Rule', f, H - 43, 8, 0.35, ink),
+      T('Product name', nm, f, H - 35, t({ font: 'Inter', size: small ? 11 : 12, wt: 500, tr: small ? 30 : 60 })),
+      T('Descriptor', desc, f, H - 27.5, t({ font: 'Inter', size: small ? 7.5 : 8.5, wt: 500, tr: small ? 10 : 40 })),
+      T('Size', sz, f, H - 12, t({ font: 'Inter', size: 7.5, wt: 500, tr: 100 })),
+      T('How to use title', 'how to use', b, 18, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+      T('How to use', BHOW[k], b, 27, t({ font: 'Inter', size: 7, wt: 400, lh: 1.45 })),
+      T('Ingredients title', 'ingredients', b, H * 0.42, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+      T('Ingredients', '[full ingredient list\nfrom the manufacturer]', b, H * 0.42 + 9, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+      aquilaLayer(b, H - 36, 6, 'solid', ink, 'ink'),
+      T('By Aquila', 'by Aquila Bioscience', b, H - 27, t({ font: 'Inter', size: 7, wt: 500, tr: 60 })),
+      T('Company', '[company address]  ·  made in [country]', b, H - 20, t({ font: 'Inter', size: 6, wt: 400 })),
+    ]
+  }
+  const pw = d.products.pouch, W = pw.dims.W!, H = pw.dims.H!, gf: Partial<TextL> = { col: C.gold, fin: 'gold' }
+  pw.colors = { ...pw.colors, body: '#1F3626' }
+  pw.layers = [
+    T('aqlo logo', 'aqlo', W / 2, H * 0.46, { size: 48, wt: 500, ...gf }),
+    T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.62, { size: 14, wt: 500, it: true, ...gf }),
+    aquilaLayer(W + W / 2, H * 0.47, 12, 'solid', C.gold, 'gold'),
+  ]
+  return d
+}
+const briefGreen = () => briefLook('Brief A · Green & ivory', '#1F3626', '#1F3626', '#EAE4D9', 'soft', 'black')
+const briefIvory = () => briefLook('Brief B · Ivory & green', '#ECE7DE', '#EAE4D9', '#1F3626', 'matte', 'silver')
+
 export const LOOKS: Look[] = [
+  { id: 'briefA', label: 'Brief A · Green & ivory', blurb: 'Your 3 Dec brief. Matte green bottles and caps, one ivory ink, bigger type. 01 wipes, 02 wash 100 ml, 03 mist 100 ml, 04 cream (50 ml tube).', make: briefGreen },
+  { id: 'briefB', label: 'Brief B · Ivory & green', blurb: 'Same layout, matte ivory bottles and caps, one green ink. More clinical.', make: briefIvory },
   { id: 'qwhite', label: 'Quiet · Clinic White', blurb: 'Soft white bottles and caps. Tiny logo at the top, science-style name at the bottom, lots of space (Chanel + The Ordinary feel). Fits Celblos stock.', make: quietWhite },
   { id: 'qstone', label: 'Quiet · Stone', blurb: "Milky stone-beige bottles and caps, dark green print (rhode feel, and the board's Stone & Forest). Ask Celblos for this colour.", make: quietStone },
   { id: 'qsage', label: 'Quiet · Sage', blurb: 'Soft sage green bottles and caps, white print (rhode feel). Ask Celblos for this colour.', make: quietSage },
