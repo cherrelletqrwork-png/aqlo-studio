@@ -524,15 +524,14 @@ function signatureLook(): Doc {
     }
     const { W, H } = artSize(p), f = W / 4, fw = W / 2
     const keep = p.layers.filter(l => l.x > W / 2)            // back panel stays as is
-    const top = 9, bottom = H - 7, fh = bottom - top
-    const logoX = f - fw * 0.1, nameX = f + fw * 0.33
-    const span = fh - 10, sizeMM = Math.min(span / 1.68, fw * 0.66)
-    const nameSize = k === 'gel' ? 24 : 27
+    const top = 9, bottom = H - 30, span = bottom - top
+    const sizeMM = Math.min(span / 1.68, fw * 0.66)
+    const nameSize = k === 'gel' ? 17 : 19
     p.layers = [
       ...keep,
-      { ...T('Giant aqlo', 'aqlo', logoX, top + 4 + span / 2, t({ size: Math.round(sizeMM / 0.3528), wt: 500, lh: 1 })), rot: -90 },
-      { ...T('Product name (italic)', SIGNAME[k], nameX, top + 4 + span / 2, t({ size: nameSize, wt: 500, it: true, lh: 1 })), rot: -90 },
-      T('Number', NM2[k].slice(0, 2), nameX, bottom - 5, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
+      { ...T('Giant aqlo', 'aqlo', f, top + span / 2, t({ size: Math.round(sizeMM / 0.3528), wt: 500, lh: 1 })), rot: -90 },
+      T('Product name (italic)', SIGNAME[k], f, H - 19, t({ size: nameSize, wt: 500, it: true, lh: 1 })),
+      T('Number', NM2[k].slice(0, 2), f, H - 9, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
     ]
   }
   return d
