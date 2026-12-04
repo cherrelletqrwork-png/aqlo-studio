@@ -466,18 +466,34 @@ function premiumLook(name: string, body: string, ink: string): Doc {
       const W = p.dims.W!, D = p.dims.H!
       p.layers = p.layers.filter(l => !['Product name', 'Tag', 'Tag (outline)', 'Count'].includes(l.name))
       p.layers.push(T('Product name', 'facial wipes', W / 2, D * 0.72, t({ font: 'Inter', size: 11, wt: 400, tr: 220 })))
+      p.layers.push(Img('Motif (sweep lines)', W / 2, D * 0.86, 22, 5, motif('wipes', ink, 22, 5), 'ink'))
       continue
     }
     p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver'
     const { W, H } = artSize(p), f = W / 4, b = (3 * W) / 4
     p.layers = p.layers.filter(l => !['Product name', 'Tag', 'Tag (outline)', 'Size', 'Small brand line'].includes(l.name))
     p.layers.push(
+      Img('Motif', f, H - 37, 30, 15, motif(k, ink, 30, 15), 'ink'),
       T('Product name', NM2[k].slice(4), f, H - 22, t({ font: 'Inter', size: 10, wt: 400, tr: 220 })),
       T('Number', NM2[k].slice(0, 2), f, H - 12, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
       T('Back size', BNAME[k][3] + '  ·  ' + TAG[k], b, H - 8, t({ font: 'Inter', size: 6, wt: 500, tr: 60 })),
     )
   }
   return d
+}
+/** Small one-ink line motif per product so wash/mist/cream/wipes tell apart at a glance. Sizes in mm, stroke 0.35 mm. */
+function motif(k: string, ink: string, wmm: number, hmm: number): string {
+  const sw = 0.35, cx = wmm / 2, cy = hmm / 2, el: string[] = []
+  if (k === 'wash') for (const r of [1.6, 3.4, 5.4, 7.6]) el.push(`<ellipse cx="${cx}" cy="${cy}" rx="${(r * 1.6).toFixed(2)}" ry="${(r * 0.55).toFixed(2)}"/>`)
+  if (k === 'mist') {
+    for (let row = 1; row <= 6; row++) {
+      const y = hmm - 1 - row * (hmm - 2) / 6.2, n = row + 1, spread = row * 2.2
+      for (let i = 0; i < n; i++) { const x = cx - spread / 2 + (n === 1 ? spread / 2 : (i * spread) / (n - 1)); el.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.4" fill="${ink}" stroke="none"/>`) }
+    }
+  }
+  if (k === 'gel') for (const r of [2.2, 4.2, 6.2]) el.push(`<path d="M${(cx - r * 1.5).toFixed(2)},${(hmm - 1).toFixed(2)} A${(r * 1.5).toFixed(2)},${(r * 1.5).toFixed(2)} 0 0 1 ${(cx + r * 1.5).toFixed(2)},${(hmm - 1).toFixed(2)}"/>`)
+  if (k === 'wipes') [0, 1, 2, 3].forEach(i => { const len = wmm * (0.9 - i * 0.18), y = 1 + i * (hmm - 2) / 3; el.push(`<line x1="${((wmm - len) / 2).toFixed(2)}" y1="${y.toFixed(2)}" x2="${((wmm + len) / 2).toFixed(2)}" y2="${y.toFixed(2)}"/>`) })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wmm} ${hmm}" width="${wmm * 24}" height="${hmm * 24}"><g fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round">${el.join('')}</g></svg>`
 }
 const premiumA = () => premiumLook('Premium · Green + ivory', '#1F3626', '#EAE4D9')
 const premiumB = () => premiumLook('Premium · Ivory + green', '#ECE7DE', '#1F3626')
