@@ -390,7 +390,72 @@ function hiddenLook(): Doc {
   return d
 }
 
+/* ---------------- Giant logo (4 Dec): Cherrelle liked the hidden logo but not green-on-green ----------------
+   Same giant vertical "aqlo", now in a visible ink. ONE ink per item, solid only, text >= 6 pt, lines >= 0.35 mm.
+   Luvum-style ref: rounded outline tag for the descriptor, lowercase names. Back has a plain-words PCT line
+   (website wording only, no claims, no tech detail). */
+const PCT_LINE = 'germs attach to sugars on our cells.\npct is made of decoys that attract them,\nso they grab pct, not your skin.'
+const TAG: Record<string, string> = { wipes: 'cleansing wipes', wash: 'gel cleanser', mist: 'hydrating mist', gel: 'moisture cream' }
+const NM2: Record<string, string> = { wipes: '01  facial wipes', wash: '02  face wash', mist: '03  face mist', gel: '04  face cream' }
+function pill(name: string, text: string, x: number, y: number, ink: string, pt = 7): Layer[] {
+  const w = text.length * fs(pt) * 0.62 + 7, h = fs(pt) + 3.2
+  return [Box(name + ' (outline)', x, y, w, h, ink, 0.35, h / 2), T(name, text, x, y + 0.15, { font: 'Inter', size: pt, wt: 500, col: ink, tr: 40 })]
+}
+function giantLook(name: string, body: string, cap: string, ink: string, bodyFin: Product['bodyFin'], metal: Product['metal']): Doc {
+  const d = briefLook(name, body, cap, ink, bodyFin, metal)
+  d.name = name
+  const t = (o: Partial<TextL>) => ({ col: ink, ...o })
+  for (const k of ITEMS) {
+    const p = d.products[k]
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, lid = lidRect(p)
+      p.layers = p.layers.filter(l => !['aqlo logo (lid)', 'Product name', 'Descriptor', 'Count', 'Rule'].includes(l.name))
+      p.layers.unshift(
+        T('aqlo logo (lid)', 'aqlo', lid.x, lid.y - 1, t({ size: 92, wt: 500 })),
+        T('Product name', NM2.wipes, W / 2, D * 0.62, t({ font: 'Inter', size: 12, wt: 500, tr: 40 })),
+        ...pill('Tag', TAG.wipes + '  ·  pct', W / 2, D * 0.74, ink),
+        T('Count', '10 wipes', W / 2, D * 0.88, t({ font: 'Inter', size: 7.5, wt: 500, tr: 100 })),
+      )
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, b = (3 * W) / 4, small = k === 'gel', sz = BNAME[k][3]
+    const top = 10, bottom = H - 48, span = bottom - top
+    const sizeMM = Math.min(span / 1.68, (W / 2) * 0.82)
+    p.layers = [
+      { ...T('Giant aqlo', 'aqlo', f, top + span / 2, t({ size: Math.round(sizeMM / 0.3528), wt: 500, lh: 1 })), rot: -90 },
+      T('Product name', NM2[k], f, H - 36, t({ font: 'Inter', size: small ? 11 : 12, wt: 500, tr: small ? 20 : 40 })),
+      ...pill('Tag', TAG[k] + '  ·  pct', f, H - 27, ink, small ? 6.5 : 7),
+      T('Size', sz, f, H - 16, t({ font: 'Inter', size: 7, wt: 500, tr: 100 })),
+      T('Small brand line', 'aqlo  ·  pocket lab', f, H - 8.5, t({ font: 'Inter', size: 6, wt: 500, tr: 160 })),
+      // back
+      T('How to use title', 'how to use', b, 13, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+      T('How to use', BHOW[k], b, 21, t({ font: 'Inter', size: 7, wt: 400, lh: 1.45 })),
+      T('PCT title', "what's pct?", b, H * 0.3, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+      T('PCT line', PCT_LINE, b, H * 0.3 + 9.5, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+      T('Ingredients title', 'ingredients', b, H * 0.54, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+      T('Ingredients', '[full ingredient list\nfrom the manufacturer]', b, H * 0.54 + 7.5, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+      aquilaLayer(b, H - 30, 6, 'solid', ink, 'ink'),
+      T('By Aquila', 'by Aquila Bioscience', b, H - 22, t({ font: 'Inter', size: 7, wt: 500, tr: 60 })),
+      T('Company', '[company address]  ·  made in [country]', b, H - 15, t({ font: 'Inter', size: 6, wt: 400 })),
+    ]
+  }
+  // wipes back: add the PCT line under how-to
+  const w = d.products.wipes, WW = w.dims.W!, DD = w.dims.H!, by = DD + w.dims.T!
+  w.layers = w.layers.filter(l => !['Ingredients title', 'Ingredients'].includes(l.name))
+  w.layers.push(
+    T('PCT title', "what's pct?", WW * 0.3, by + DD * 0.52, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+    T('PCT line', PCT_LINE, WW * 0.3, by + DD * 0.66, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+    T('Ingredients title', 'ingredients', WW * 0.72, by + DD * 0.66, t({ font: 'Inter', size: 7, wt: 600, tr: 120 })),
+    T('Ingredients', '[full ingredient list\nfrom the manufacturer]', WW * 0.72, by + DD * 0.78, t({ font: 'Inter', size: 6.5, wt: 400, lh: 1.45 })),
+  )
+  return d
+}
+const giantIvory = () => giantLook('Giant logo · Green + ivory ink', '#1F3626', '#1F3626', '#EAE4D9', 'matte', 'black')
+const giantGreen = () => giantLook('Giant logo · Ivory + green ink', '#ECE7DE', '#EAE4D9', '#1F3626', 'matte', 'silver')
+
 export const LOOKS: Look[] = [
+  { id: 'giantA', label: 'Giant logo · Green + ivory', blurb: 'Matte green bottles, giant ivory "aqlo" up the front, rounded tag, plain-words PCT line on the back. One ink.', make: giantIvory },
+  { id: 'giantB', label: 'Giant logo · Ivory + green', blurb: 'Matte ivory bottles, giant green "aqlo" up the front, rounded tag, plain-words PCT line on the back. One ink.', make: giantGreen },
   { id: 'hidden', label: 'Hidden logo · Forest', blurb: 'Your pick. A giant "aqlo" in clear spot gloss runs up each matte green bottle. Tone on tone: it only shows when light hits it. Small ivory names. Gloss is clear varnish: one extra screen, no extra colour.', make: hiddenLook },
   { id: 'briefA', label: 'Brief A · Green & ivory', blurb: 'Your 3 Dec brief. Matte green bottles and caps, one ivory ink, bigger type. 01 wipes, 02 wash 100 ml, 03 mist 100 ml, 04 cream (50 ml tube).', make: briefGreen },
   { id: 'briefB', label: 'Brief B · Ivory & green', blurb: 'Same layout, matte ivory bottles and caps, one green ink. More clinical.', make: briefIvory },
