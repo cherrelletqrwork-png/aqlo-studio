@@ -453,7 +453,38 @@ function giantLook(name: string, body: string, cap: string, ink: string, bodyFin
 const giantIvory = () => giantLook('Giant logo · Green + ivory ink', '#1F3626', '#1F3626', '#EAE4D9', 'matte', 'black')
 const giantGreen = () => giantLook('Giant logo · Ivory + green ink', '#ECE7DE', '#EAE4D9', '#1F3626', 'matte', 'silver')
 
+/* ---------------- Premium (4 Dec night): "still doesn't look premium" ----------------
+   Giant logo look, stripped: front = giant "aqlo" + ONE name line. Size moves to the back.
+   Brushed-silver stock caps for contrast (Celblos stocks silver caps). Still one ink per item. */
+function premiumLook(name: string, body: string, ink: string): Doc {
+  const d = giantLook(name, body, body, ink, 'soft', 'silver')
+  d.name = name
+  const t = (o: Partial<TextL>) => ({ col: ink, ...o })
+  for (const k of ITEMS) {
+    const p = d.products[k]
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!
+      p.layers = p.layers.filter(l => !['Product name', 'Tag', 'Tag (outline)', 'Count'].includes(l.name))
+      p.layers.push(T('Product name', 'facial wipes', W / 2, D * 0.72, t({ font: 'Inter', size: 11, wt: 400, tr: 220 })))
+      continue
+    }
+    p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver'
+    const { W, H } = artSize(p), f = W / 4, b = (3 * W) / 4
+    p.layers = p.layers.filter(l => !['Product name', 'Tag', 'Tag (outline)', 'Size', 'Small brand line'].includes(l.name))
+    p.layers.push(
+      T('Product name', NM2[k].slice(4), f, H - 22, t({ font: 'Inter', size: 10, wt: 400, tr: 220 })),
+      T('Number', NM2[k].slice(0, 2), f, H - 12, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
+      T('Back size', BNAME[k][3] + '  ·  ' + TAG[k], b, H - 8, t({ font: 'Inter', size: 6, wt: 500, tr: 60 })),
+    )
+  }
+  return d
+}
+const premiumA = () => premiumLook('Premium · Green + ivory', '#1F3626', '#EAE4D9')
+const premiumB = () => premiumLook('Premium · Ivory + green', '#ECE7DE', '#1F3626')
+
 export const LOOKS: Look[] = [
+  { id: 'premA', label: 'Premium · Green + ivory', blurb: 'Giant ivory "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumA },
+  { id: 'premB', label: 'Premium · Ivory + green', blurb: 'Giant green "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumB },
   { id: 'giantA', label: 'Giant logo · Green + ivory', blurb: 'Matte green bottles, giant ivory "aqlo" up the front, rounded tag, plain-words PCT line on the back. One ink.', make: giantIvory },
   { id: 'giantB', label: 'Giant logo · Ivory + green', blurb: 'Matte ivory bottles, giant green "aqlo" up the front, rounded tag, plain-words PCT line on the back. One ink.', make: giantGreen },
   { id: 'hidden', label: 'Hidden logo · Forest', blurb: 'Your pick. A giant "aqlo" in clear spot gloss runs up each matte green bottle. Tone on tone: it only shows when light hits it. Small ivory names. Gloss is clear varnish: one extra screen, no extra colour.', make: hiddenLook },
