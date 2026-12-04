@@ -498,7 +498,50 @@ function motif(k: string, ink: string, wmm: number, hmm: number): string {
 const premiumA = () => premiumLook('Premium · Green + ivory', '#1F3626', '#EAE4D9')
 const premiumB = () => premiumLook('Premium · Ivory + green', '#ECE7DE', '#1F3626')
 
+/* ---------------- Signature (5 Dec, grill-me answers) ----------------
+   Chanel / rhode feel but not plain: green body, brushed silver caps, giant vertical ivory "aqlo",
+   big italic serif product name running beside it, fine double-rule frame on the front. One ink, no drawings. */
+const SIGNAME: Record<string, string> = { wipes: 'facial wipes', wash: 'face wash', mist: 'face mist', gel: 'face cream' }
+function signatureLook(): Doc {
+  const ink = '#EAE4D9', body = '#1F3626'
+  const d = premiumLook('Signature · Green', body, ink)
+  d.name = 'Signature · Green'
+  const t = (o: Partial<TextL>) => ({ col: ink, ...o })
+  const frame = (cx: number, cy: number, w: number, h: number): Layer[] => [
+    Box('Frame outer', cx, cy, w, h, ink, 0.35, 1.2),
+    Box('Frame inner', cx, cy, w - 2.4, h - 2.4, ink, 0.35, 0.6),
+  ]
+  for (const k of ITEMS) {
+    const p = d.products[k]
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!
+      p.layers = p.layers.filter(l => !['Product name', 'Motif (sweep lines)'].includes(l.name))
+      p.layers.push(
+        T('Product name (italic)', SIGNAME.wipes, W / 2, D * 0.72, t({ size: 22, wt: 500, it: true })),
+        T('Number', '01  ·  pocket lab', W / 2, D * 0.86, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
+        ...frame(W / 2, D / 2, W - 22, D - 8),
+      )
+      continue
+    }
+    const { W, H } = artSize(p), f = W / 4, fw = W / 2
+    const keep = p.layers.filter(l => l.x > W / 2)            // back panel stays as is
+    const top = 9, bottom = H - 7, fh = bottom - top
+    const logoX = f - fw * 0.12, nameX = f + fw * 0.3
+    const span = fh - 14, sizeMM = Math.min(span / 1.68, fw * 0.6)
+    const nameSize = k === 'gel' ? 24 : 27
+    p.layers = [
+      ...keep,
+      { ...T('Giant aqlo', 'aqlo', logoX, top + 4 + span / 2, t({ size: Math.round(sizeMM / 0.3528), wt: 500, lh: 1 })), rot: -90 },
+      { ...T('Product name (italic)', SIGNAME[k], nameX, top + 4 + span / 2, t({ size: nameSize, wt: 500, it: true, lh: 1 })), rot: -90 },
+      T('Number', NM2[k].slice(0, 2), nameX, bottom - 5, t({ font: 'Inter', size: 6.5, wt: 500, tr: 200 })),
+      ...frame(f, top + fh / 2, fw - 8, fh),
+    ]
+  }
+  return d
+}
+
 export const LOOKS: Look[] = [
+  { id: 'signature', label: 'Signature · Green', blurb: 'Green bottles, brushed silver caps, giant ivory "aqlo" with the product name in big italic beside it, fine double-line frame. One ink, no drawings.', make: signatureLook },
   { id: 'premA', label: 'Premium · Green + ivory', blurb: 'Giant ivory "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumA },
   { id: 'premB', label: 'Premium · Ivory + green', blurb: 'Giant green "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumB },
   { id: 'giantA', label: 'Giant logo · Green + ivory', blurb: 'Matte green bottles, giant ivory "aqlo" up the front, rounded tag, plain-words PCT line on the back. One ink.', make: giantIvory },
