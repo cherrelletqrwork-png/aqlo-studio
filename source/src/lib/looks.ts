@@ -537,7 +537,96 @@ function signatureLook(): Doc {
   return d
 }
 
+/* ---------------- 6 options (7 Dec): green, silver caps, one ivory ink, SYMBOLS, smaller words, no borders ----------------
+   Symbols use the Aquila four-petal mark (already on the board's pouch) so nothing reveals tech. Back panel unchanged. */
+type FrontCtx = { k: string; W: number; H: number; f: number; fw: number; ink: string; n: number }
+function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: { W: number; D: number; ink: string; n: number }) => Layer[]): Doc {
+  const ink = '#EAE4D9', body = '#1F3626'
+  const d = giantLook(name, body, body, ink, 'soft', 'silver')
+  d.name = name
+  const t = (o: Partial<TextL>) => ({ col: ink, ...o })
+  ITEMS.forEach((k, i) => {
+    const p = d.products[k], n = i + 1
+    if (k === 'wipes') {
+      const W = p.dims.W!, D = p.dims.H!, lid = lidRect(p)
+      p.layers = p.layers.filter(l => l.y > D)
+      p.layers.unshift(
+        T('aqlo logo (lid)', 'aqlo', lid.x, lid.y - 1, t({ size: 60, wt: 500 })),
+        ...wipeSym({ W, D, ink, n }),
+        T('Product name', 'facial wipes', W / 2, D * 0.86, t({ font: 'Inter', size: 7.5, wt: 400, tr: 260 })),
+      )
+      return
+    }
+    p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver'
+    const { W, H } = artSize(p)
+    p.layers = [...p.layers.filter(l => l.x > W / 2), ...front({ k, W, H, f: W / 4, fw: W / 2, ink, n })]
+  })
+  return d
+}
+const it = (ink: string) => (o: Partial<TextL>) => ({ col: ink, ...o })
+const nameLines = (c: FrontCtx, y: number): Layer[] => [
+  T('Product name', SIGNAME[c.k], c.f, y, it(c.ink)({ font: 'Inter', size: 7.5, wt: 400, tr: 260 })),
+  T('Number', NM2[c.k].slice(0, 2), c.f, y + 7, it(c.ink)({ font: 'Inter', size: 6, wt: 500, tr: 200 })),
+]
+const petalRow = (cx: number, y: number, count: number, sz: number, gap: number, ink: string, style: 'solid' | 'line' = 'solid'): Layer[] =>
+  Array.from({ length: count }, (_, i) => aquilaLayer(cx + (i - (count - 1) / 2) * (sz + gap), y, sz, style, ink, 'ink'))
+
+// 1 Monogram: the petal mark as the hero, like a fashion monogram; small serif logo under it
+const opt1 = () => optionLook('Option 1 · Monogram', c => [
+  aquilaLayer(c.f, c.H * 0.33, Math.min(18, c.fw * 0.32), 'solid', c.ink, 'ink'),
+  T('aqlo', 'aqlo', c.f, c.H * 0.33 + 17, it(c.ink)({ size: 26, wt: 500 })),
+  ...nameLines(c, c.H - 22),
+], w => [aquilaLayer(w.W / 2, w.D * 0.68, 9, 'solid', w.ink, 'ink')])
+
+// 2 Petal count: number of petals = product number (1 wipes, 2 wash, 3 mist, 4 cream). Tells them apart with no words.
+const opt2 = () => optionLook('Option 2 · Petal count', c => [
+  T('aqlo', 'aqlo', c.f, 26, it(c.ink)({ size: 34, wt: 500 })),
+  ...petalRow(c.f, c.H * 0.55, c.n, 6.5, 2.2, c.ink),
+  ...nameLines(c, c.H - 22),
+], w => petalRow(w.W / 2, w.D * 0.7, 1, 7, 2, w.ink))
+
+// 3 Big line emblem: one large fine-line petal flower (Luvum-style big graphic), small words
+const opt3 = () => optionLook('Option 3 · Line flower', c => [
+  T('aqlo', 'aqlo', c.f, 20, it(c.ink)({ size: 26, wt: 500 })),
+  aquilaLayer(c.f, c.H * 0.5, Math.min(c.fw * 0.78, c.H * 0.42), 'line', c.ink, 'ink'),
+  ...nameLines(c, c.H - 20),
+], w => [aquilaLayer(w.W / 2, w.D * 0.67, 13, 'line', w.ink, 'ink')])
+
+// 4 Pattern band: a band of tiny petals near the base, like a monogram print; logo at top
+const opt4 = () => optionLook('Option 4 · Petal band', c => [
+  T('aqlo', 'aqlo', c.f, 26, it(c.ink)({ size: 34, wt: 500 })),
+  ...petalRow(c.f, c.H - 40, 7, 3.4, 3, c.ink),
+  ...petalRow(c.f + 3.2, c.H - 35, 6, 3.4, 3, c.ink),
+  ...nameLines(c, c.H - 22),
+], w => [...petalRow(w.W / 2, w.D * 0.66, 9, 3.2, 3, w.ink), ...petalRow(w.W / 2 + 3.1, w.D * 0.72, 8, 3.2, 3, w.ink)])
+
+// 5 Ring seal: a thin circle holding the product number, like an apothecary seal
+const opt5 = () => optionLook('Option 5 · Seal', c => {
+  const r = Math.min(17, c.fw * 0.34)
+  return [
+    T('aqlo', 'aqlo', c.f, 26, it(c.ink)({ size: 34, wt: 500 })),
+    Box('Seal ring', c.f, c.H * 0.53, r, r, c.ink, 0.35, r / 2),
+    T('Seal number', NM2[c.k].slice(0, 2), c.f, c.H * 0.53, it(c.ink)({ size: 15, wt: 500, it: true })),
+    T('Product name', SIGNAME[c.k], c.f, c.H - 20, it(c.ink)({ font: 'Inter', size: 7.5, wt: 400, tr: 260 })),
+  ]
+}, w => [Box('Seal ring', w.W / 2, w.D * 0.68, 12, 12, w.ink, 0.35, 6), T('Seal number', '01', w.W / 2, w.D * 0.68, { col: w.ink, size: 11, wt: 500, it: true })])
+
+// 6 Tall logo + petal: the vertical logo you liked, ~30% smaller, with a small petal mark and small name
+const opt6 = () => optionLook('Option 6 · Tall logo', c => {
+  const top = 12, span = c.H - 52, sz = Math.min(span / 1.68, c.fw * 0.5) * 0.85
+  return [
+    { ...T('aqlo', 'aqlo', c.f, top + span / 2, it(c.ink)({ size: Math.round(sz / 0.3528), wt: 500, lh: 1 })), rot: -90 },
+    aquilaLayer(c.f, c.H - 32, 5.5, 'solid', c.ink, 'ink'),
+    ...nameLines(c, c.H - 22),
+  ]
+}, w => [aquilaLayer(w.W / 2, w.D * 0.7, 6, 'solid', w.ink, 'ink')])
+
 export const LOOKS: Look[] = [
+  { id: 'opt1', label: 'Option 1 · Monogram', blurb: 'The petal mark as the hero, small serif logo under it. Green, silver caps, one ink.', make: opt1 },
+  { id: 'opt2', label: 'Option 2 · Petal count', blurb: 'Number of petals = product number. Tells them apart without words. Green, silver caps, one ink.', make: opt2 },
+  { id: 'opt4', label: 'Option 4 · Petal band', blurb: 'A band of tiny petals near the base, like a monogram print. Green, silver caps, one ink.', make: opt4 },
+  { id: 'opt5', label: 'Option 5 · Seal', blurb: 'A thin ring holding the product number, like an apothecary seal. Green, silver caps, one ink.', make: opt5 },
+  { id: 'opt6', label: 'Option 6 · Tall logo', blurb: 'The vertical logo, smaller, with a small petal and small name. Green, silver caps, one ink.', make: opt6 },
   { id: 'signature', label: 'Signature · Green', blurb: 'Green bottles, brushed silver caps, giant ivory "aqlo" with the product name in big italic beside it. One ink, no drawings.', make: signatureLook },
   { id: 'premA', label: 'Premium · Green + ivory', blurb: 'Giant ivory "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumA },
   { id: 'premB', label: 'Premium · Ivory + green', blurb: 'Giant green "aqlo", one name line, brushed silver caps. Everything else on the back. One ink.', make: premiumB },
