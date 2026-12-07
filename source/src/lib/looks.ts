@@ -358,7 +358,9 @@ function briefLook(name: string, body: string, cap: string, ink: string, bodyFin
   pw.layers = [
     T('aqlo logo', 'aqlo', W / 2, H * 0.46, { size: 48, wt: 500, ...gf }),
     T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.62, { size: 14, wt: 500, it: true, ...gf }),
-    aquilaLayer(W + W / 2, H * 0.47, 12, 'solid', C.gold, 'gold'),
+    // back (her final pouch, 7 Dec): script 'By Aquila Bioscience' with the small Aquila mark under it
+    T('By Aquila Bioscience (back)', 'By Aquila Bioscience', W + W / 2, H * 0.47, { font: 'Pinyon Script', size: 20, wt: 400, ...gf }),
+    aquilaLayer(W + W / 2, H * 0.56, 8, 'solid', C.gold, 'gold'),
   ]
   return d
 }
@@ -626,14 +628,14 @@ const tallFront = (c: FrontCtx): Layer[] => {
 const tallWipe = (w: { W: number; D: number; ink: string }) => [aquilaLayer(w.W / 2, w.D * 0.7, 6, 'solid', w.ink, 'ink')]
 const opt6 = () => optionLook('Option 6 · Tall logo', tallFront, tallWipe)
 
-// 7 Dec: her pick E (Tall logo) in 6 colourways, bottles a little see-through (tinted), white caps, one ink
+// 7 Dec: her pick E (Tall logo) in 6 colourways, bottles a little see-through (tinted), caps the same colour as the bottle but solid, one ink
 const TALL_COLOURS: { id: string; label: string; blurb: string; cw: Colourway }[] = [
-  { id: 'e1', label: 'E1 · Forest tint', blurb: 'Tinted forest green, a little see-through. Ivory ink.', cw: { body: '#2E5A3C', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
-  { id: 'e2', label: 'E2 · Deep bottle green', blurb: 'The darkest green, only just see-through. Ivory ink.', cw: { body: '#1F3626', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
-  { id: 'e3', label: 'E3 · Sage tint', blurb: 'Soft sage, see-through. Forest green ink.', cw: { body: '#9DB29A', ink: '#1F3626', bottleFin: 'tinted', cap: '#F4F1EA' } },
-  { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted', cap: '#F4F1EA' } },
-  { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
-  { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e1', label: 'E1 · Forest tint', blurb: 'Tinted forest green, a little see-through. Ivory ink.', cw: { body: '#2E5A3C', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#234A31' } },
+  { id: 'e2', label: 'E2 · Deep bottle green', blurb: 'The darkest green, only just see-through. Ivory ink.', cw: { body: '#1F3626', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#1A2E21' } },
+  { id: 'e3', label: 'E3 · Sage tint', blurb: 'Soft sage, see-through. Forest green ink.', cw: { body: '#9DB29A', ink: '#1F3626', bottleFin: 'tinted', cap: '#8FA58C' } },
+  { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted', cap: '#E6E0D4' } },
+  { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#4F5A53' } },
+  { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted', cap: '#234A31' } },
 ]
 
 export const LOOKS: Look[] = [
