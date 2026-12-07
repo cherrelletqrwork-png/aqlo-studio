@@ -336,7 +336,7 @@ export default function App() {
   const runSquint = () => { const u = v3d.current?.snapshot(900, 600, false); if (u) { setSquint(u); setDlg('squint') } }
 
   const SHORT: Record<string, string> = { wipes: 'Wipes', wash: 'Face wash', mist: 'Mist', gel: 'Gel', pouch: 'Pouch' }
-  const tabs = useMemo(() => [['kit', 'Whole kit', C.gold], ...doc.order.map(k => [k, (k === 'gel' && /cream/i.test(doc.products[k].name) ? 'Face cream' : SHORT[k]) || doc.products[k].name, doc.products[k].colors.body === C.cream ? doc.products[k].colors.cap : doc.products[k].colors.body])], [doc])
+  const tabs = useMemo(() => [['kit', 'Whole kit', C.gold], ...doc.order.map(k => [k, (k === 'gel' && /cream/i.test(doc.products[k].name) ? 'Face cream' : k === 'gel' && /shower/i.test(doc.products[k].name) ? 'Shower gel' : SHORT[k]) || doc.products[k].name, doc.products[k].colors.body === C.cream ? doc.products[k].colors.cap : doc.products[k].colors.body])], [doc])
   const showArt = mode === 'split' || mode === '2d', show3d = mode === 'split' || mode === '3d'
 
   if (page === 'gallery') return (<>

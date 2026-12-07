@@ -2,7 +2,7 @@
 
 export type Kind = 'tube' | 'mist' | 'wipes' | 'pouch'
 export type Fin = 'ink' | 'white' | 'mgold' | 'gold' | 'silver' | 'rose' | 'gloss' | 'emboss'
-export type BodyFin = 'matte' | 'soft' | 'satin' | 'gloss' | 'metal' | 'frosted'
+export type BodyFin = 'matte' | 'soft' | 'satin' | 'gloss' | 'metal' | 'frosted' | 'tinted'
 export type Material = 'pu' | 'canvas' | 'nylon' | 'velvet'
 export type Metal = 'gold' | 'silver' | 'rose' | 'black'
 
@@ -47,6 +47,7 @@ export const BODY_FIN: Record<BodyFin, { label: string; r: number; cc: number; t
   gloss: { label: 'Gloss', r: 0.16, cc: 1 },
   metal: { label: 'Metallic (silver/gold plated look)', r: 0.3, cc: 0.5, m: 0.9 },
   frosted: { label: 'Frosted (see-through)', r: 0.5, cc: 0.3, tr: 0.8 },
+  tinted: { label: 'Tinted (a little see-through)', r: 0.24, cc: 0.8, tr: 0.6 },
 }
 export const MATERIALS: Record<Material, string> = { pu: 'PU leather (leather-look)', canvas: 'Cotton canvas', nylon: 'Nylon', velvet: 'Velvet' }
 export const METALS: Record<Metal, { label: string; col: string }> = {

@@ -301,13 +301,13 @@ const BNAME: Record<string, [string, string, string, string, string]> = {
   wipes: ['01 facial wipes', '01  facial wipes', 'cleansing wipes  /  pct', '10 wipes', 'w10'],
   wash: ['02 face wash', '02  face wash', 'gel cleanser  /  pct', '100 ml  /  3.38 fl oz', 't100'],
   mist: ['03 face mist', '03  face mist', 'hydrating mist  /  pct', '100 ml  /  3.38 fl oz', 'm100'],
-  gel: ['04 face cream', '04  face cream', 'moisture cream  /  pct', '50 ml  /  1.69 fl oz', 't50'],
+  gel: ['04 shower gel', '04  shower gel', 'body cleanser  /  pct', '30 ml  /  1 fl oz', 't30'],
 }
 const BHOW: Record<string, string> = {
   wipes: 'pull one wipe, sweep over\nface and hands. press lid shut.',
   wash: 'massage onto wet skin,\nthen rinse well.',
   mist: 'close eyes and mist over\nface from 20 cm.',
-  gel: 'smooth a little over\nclean skin, morning and night.',
+  gel: 'lather on wet skin,\nthen rinse well.',
 }
 function briefLook(name: string, body: string, cap: string, ink: string, bodyFin: Product['bodyFin'], metal: Product['metal']): Doc {
   const d = base(name)
@@ -395,8 +395,8 @@ function hiddenLook(): Doc {
    Luvum-style ref: rounded outline tag for the descriptor, lowercase names. Back has a plain-words PCT line
    (website wording only, no claims, no tech detail). */
 const PCT_LINE = 'germs attach to sugars on our cells.\npct is made of decoys that attract them,\nso they grab pct, not your skin.'
-const TAG: Record<string, string> = { wipes: 'cleansing wipes', wash: 'gel cleanser', mist: 'hydrating mist', gel: 'moisture cream' }
-const NM2: Record<string, string> = { wipes: '01  facial wipes', wash: '02  face wash', mist: '03  face mist', gel: '04  face cream' }
+const TAG: Record<string, string> = { wipes: 'cleansing wipes', wash: 'gel cleanser', mist: 'hydrating mist', gel: 'body cleanser' }
+const NM2: Record<string, string> = { wipes: '01  facial wipes', wash: '02  face wash', mist: '03  face mist', gel: '04  shower gel' }
 function pill(name: string, text: string, x: number, y: number, ink: string, pt = 7): Layer[] {
   const w = text.length * fs(pt) * 0.62 + 7, h = fs(pt) + 3.2
   return [Box(name + ' (outline)', x, y, w, h, ink, 0.35, h / 2), T(name, text, x, y + 0.15, { font: 'Inter', size: pt, wt: 500, col: ink, tr: 40 })]
@@ -501,7 +501,7 @@ const premiumB = () => premiumLook('Premium · Ivory + green', '#ECE7DE', '#1F36
 /* ---------------- Signature (5 Dec, grill-me answers) ----------------
    Chanel / rhode feel: green body, brushed silver caps, giant vertical ivory "aqlo",
    big italic serif product name running beside it (frame removed 5 Dec: she disliked it). One ink, no drawings. */
-const SIGNAME: Record<string, string> = { wipes: 'facial wipes', wash: 'face wash', mist: 'face mist', gel: 'face cream' }
+const SIGNAME: Record<string, string> = { wipes: 'facial wipes', wash: 'face wash', mist: 'face mist', gel: 'shower gel' }
 function signatureLook(): Doc {
   const ink = '#EAE4D9', body = '#1F3626'
   const d = premiumLook('Signature · Green', body, ink)
@@ -540,8 +540,9 @@ function signatureLook(): Doc {
 /* ---------------- 6 options (7 Dec): green, silver caps, one ivory ink, SYMBOLS, smaller words, no borders ----------------
    Symbols use the Aquila four-petal mark (already on the board's pouch) so nothing reveals tech. Back panel unchanged. */
 type FrontCtx = { k: string; W: number; H: number; f: number; fw: number; ink: string; n: number }
-function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: { W: number; D: number; ink: string; n: number }) => Layer[]): Doc {
-  const ink = '#EAE4D9', body = '#1F3626'
+interface Colourway { body: string; ink: string; inkFin?: Fin; bottleFin?: Product['bodyFin'] }
+function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: { W: number; D: number; ink: string; n: number }) => Layer[], cw: Colourway = { body: '#1F3626', ink: '#EAE4D9' }): Doc {
+  const { ink, body } = cw
   const d = giantLook(name, body, body, ink, 'soft', 'silver')
   d.name = name
   const t = (o: Partial<TextL>) => ({ col: ink, ...o })
@@ -558,9 +559,11 @@ function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: 
       return
     }
     p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver'
+    if (cw.bottleFin) p.bodyFin = cw.bottleFin
     const { W, H } = artSize(p)
     p.layers = [...p.layers.filter(l => l.x > W / 2), ...front({ k, W, H, f: W / 4, fw: W / 2, ink, n })]
   })
+  if (cw.inkFin) for (const k of ITEMS) for (const l of d.products[k].layers) if (l.fin === 'ink') l.fin = cw.inkFin
   return d
 }
 const it = (ink: string) => (o: Partial<TextL>) => ({ col: ink, ...o })
@@ -612,16 +615,29 @@ const opt5 = () => optionLook('Option 5 · Seal', c => {
 }, w => [Box('Seal ring', w.W / 2, w.D * 0.68, 12, 12, w.ink, 0.35, 6), T('Seal number', '01', w.W / 2, w.D * 0.68, { col: w.ink, size: 11, wt: 500, it: true })])
 
 // 6 Tall logo + petal: the vertical logo you liked, ~30% smaller, with a small petal mark and small name
-const opt6 = () => optionLook('Option 6 · Tall logo', c => {
+const tallFront = (c: FrontCtx): Layer[] => {
   const top = 12, span = c.H - 52, sz = Math.min(span / 1.68, c.fw * 0.5) * 0.85
   return [
     { ...T('aqlo', 'aqlo', c.f, top + span / 2, it(c.ink)({ size: Math.round(sz / 0.3528), wt: 500, lh: 1 })), rot: -90 },
     aquilaLayer(c.f, c.H - 32, 5.5, 'solid', c.ink, 'ink'),
     ...nameLines(c, c.H - 22),
   ]
-}, w => [aquilaLayer(w.W / 2, w.D * 0.7, 6, 'solid', w.ink, 'ink')])
+}
+const tallWipe = (w: { W: number; D: number; ink: string }) => [aquilaLayer(w.W / 2, w.D * 0.7, 6, 'solid', w.ink, 'ink')]
+const opt6 = () => optionLook('Option 6 · Tall logo', tallFront, tallWipe)
+
+// 7 Dec: her pick E (Tall logo) in 6 colourways, bottles a little see-through (tinted), silver caps, one ink
+const TALL_COLOURS: { id: string; label: string; blurb: string; cw: Colourway }[] = [
+  { id: 'e1', label: 'E1 · Forest tint', blurb: 'Tinted forest green, a little see-through. Ivory ink.', cw: { body: '#2E5A3C', ink: '#EAE4D9', bottleFin: 'tinted' } },
+  { id: 'e2', label: 'E2 · Deep bottle green', blurb: 'The darkest green, only just see-through. Ivory ink.', cw: { body: '#1F3626', ink: '#EAE4D9', bottleFin: 'tinted' } },
+  { id: 'e3', label: 'E3 · Sage tint', blurb: 'Soft sage, see-through. Forest green ink.', cw: { body: '#9DB29A', ink: '#1F3626', bottleFin: 'tinted' } },
+  { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted' } },
+  { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted' } },
+  { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted' } },
+]
 
 export const LOOKS: Look[] = [
+  ...TALL_COLOURS.map(o => ({ id: o.id, label: o.label, blurb: o.blurb, make: () => optionLook(o.label, tallFront, tallWipe, o.cw) })),
   { id: 'opt1', label: 'Option 1 · Monogram', blurb: 'The petal mark as the hero, small serif logo under it. Green, silver caps, one ink.', make: opt1 },
   { id: 'opt2', label: 'Option 2 · Petal count', blurb: 'Number of petals = product number. Tells them apart without words. Green, silver caps, one ink.', make: opt2 },
   { id: 'opt4', label: 'Option 4 · Petal band', blurb: 'A band of tiny petals near the base, like a monogram print. Green, silver caps, one ink.', make: opt4 },
