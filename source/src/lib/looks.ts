@@ -540,7 +540,7 @@ function signatureLook(): Doc {
 /* ---------------- 6 options (7 Dec): green, silver caps, one ivory ink, SYMBOLS, smaller words, no borders ----------------
    Symbols use the Aquila four-petal mark (already on the board's pouch) so nothing reveals tech. Back panel unchanged. */
 type FrontCtx = { k: string; W: number; H: number; f: number; fw: number; ink: string; n: number }
-interface Colourway { body: string; ink: string; inkFin?: Fin; bottleFin?: Product['bodyFin'] }
+interface Colourway { body: string; ink: string; inkFin?: Fin; bottleFin?: Product['bodyFin']; cap?: string }
 function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: { W: number; D: number; ink: string; n: number }) => Layer[], cw: Colourway = { body: '#1F3626', ink: '#EAE4D9' }): Doc {
   const { ink, body } = cw
   const d = giantLook(name, body, body, ink, 'soft', 'silver')
@@ -558,7 +558,7 @@ function optionLook(name: string, front: (c: FrontCtx) => Layer[], wipeSym: (c: 
       )
       return
     }
-    p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver'
+    if (cw.cap) { p.colors = { ...p.colors, cap: cw.cap }; p.capFin = 'satin' } else { p.colors = { ...p.colors, cap: '#c9ccd0' }; p.capFin = 'metal'; p.metal = 'silver' }
     if (cw.bottleFin) p.bodyFin = cw.bottleFin
     const { W, H } = artSize(p)
     p.layers = [...p.layers.filter(l => l.x > W / 2), ...front({ k, W, H, f: W / 4, fw: W / 2, ink, n })]
@@ -626,14 +626,14 @@ const tallFront = (c: FrontCtx): Layer[] => {
 const tallWipe = (w: { W: number; D: number; ink: string }) => [aquilaLayer(w.W / 2, w.D * 0.7, 6, 'solid', w.ink, 'ink')]
 const opt6 = () => optionLook('Option 6 · Tall logo', tallFront, tallWipe)
 
-// 7 Dec: her pick E (Tall logo) in 6 colourways, bottles a little see-through (tinted), silver caps, one ink
+// 7 Dec: her pick E (Tall logo) in 6 colourways, bottles a little see-through (tinted), white caps, one ink
 const TALL_COLOURS: { id: string; label: string; blurb: string; cw: Colourway }[] = [
-  { id: 'e1', label: 'E1 · Forest tint', blurb: 'Tinted forest green, a little see-through. Ivory ink.', cw: { body: '#2E5A3C', ink: '#EAE4D9', bottleFin: 'tinted' } },
-  { id: 'e2', label: 'E2 · Deep bottle green', blurb: 'The darkest green, only just see-through. Ivory ink.', cw: { body: '#1F3626', ink: '#EAE4D9', bottleFin: 'tinted' } },
-  { id: 'e3', label: 'E3 · Sage tint', blurb: 'Soft sage, see-through. Forest green ink.', cw: { body: '#9DB29A', ink: '#1F3626', bottleFin: 'tinted' } },
-  { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted' } },
-  { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted' } },
-  { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted' } },
+  { id: 'e1', label: 'E1 · Forest tint', blurb: 'Tinted forest green, a little see-through. Ivory ink.', cw: { body: '#2E5A3C', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e2', label: 'E2 · Deep bottle green', blurb: 'The darkest green, only just see-through. Ivory ink.', cw: { body: '#1F3626', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e3', label: 'E3 · Sage tint', blurb: 'Soft sage, see-through. Forest green ink.', cw: { body: '#9DB29A', ink: '#1F3626', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#F4F1EA' } },
+  { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted', cap: '#F4F1EA' } },
 ]
 
 export const LOOKS: Look[] = [

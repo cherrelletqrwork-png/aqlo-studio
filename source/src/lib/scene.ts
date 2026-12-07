@@ -137,7 +137,7 @@ function buildMist(p: Product): Item {
   const lab = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, lh, 128, 1, true, -Math.PI / 2), artMat(p, tex, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
   lab.position.y = 0.3 + lh / 2; root.add(lab)
   const rc = Math.max(0.62 * R, 0.8)
-  root.add(lathe([[rc * 0.8, Hb + 0.95], [rc, Hb + 0.98], [rc, Hb + 2.2], [rc * 0.93, Hb + 2.3], [rc * 0.45, Hb + 2.3]], metal(p, 0.28)))
+  root.add(lathe([[rc * 0.8, Hb + 0.95], [rc, Hb + 0.98], [rc, Hb + 2.2], [rc * 0.93, Hb + 2.3], [rc * 0.45, Hb + 2.3]], p.capFin === 'metal' ? metal(p, 0.28) : plastic(p.colors.cap, p.capFin)))
   const press = new THREE.Group(); root.add(press)
   press.add(lathe(puck(rc * 0.6, Hb + 2.3, Hb + 3.4, 0.15), plastic('#f4f1ea', 'gloss'), 48))
   const nz = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), new THREE.MeshStandardMaterial({ color: 0x222222 })); nz.position.set(0, Hb + 2.95, rc * 0.6 + 0.005); press.add(nz)
