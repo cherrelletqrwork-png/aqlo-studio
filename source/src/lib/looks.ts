@@ -636,6 +636,7 @@ const TALL_COLOURS: { id: string; label: string; blurb: string; cw: Colourway }[
   { id: 'e4', label: 'E4 · Frosted clear', blurb: 'Milky frosted clear. Forest green ink.', cw: { body: '#EDE8DF', ink: '#1F3626', bottleFin: 'tinted', cap: '#E6E0D4' } },
   { id: 'e5', label: 'E5 · Smoke green', blurb: 'Smoky grey-green tint. Ivory ink.', cw: { body: '#5E6B62', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#4F5A53' } },
   { id: 'e6', label: 'E6 · Forest + gold', blurb: 'Tinted forest green with metallic gold ink.', cw: { body: '#2E5A3C', ink: MGOLD, inkFin: 'mgold', bottleFin: 'tinted', cap: '#234A31' } },
+  { id: 'e7', label: 'E7 · Racing green', blurb: 'Deep racing green (Aston Martin style), a touch of blue, a little see-through. Ivory ink.', cw: { body: '#00503C', ink: '#EAE4D9', bottleFin: 'tinted', cap: '#003D2E' } },
 ]
 
 export const LOOKS: Look[] = [
