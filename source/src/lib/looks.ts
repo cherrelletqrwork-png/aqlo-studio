@@ -356,8 +356,9 @@ function briefLook(name: string, body: string, cap: string, ink: string, bodyFin
   const pw = d.products.pouch, W = pw.dims.W!, H = pw.dims.H!, gf: Partial<TextL> = { col: C.gold, fin: 'gold' }
   pw.colors = { ...pw.colors, body: '#1F3626' }
   pw.layers = [
-    T('aqlo logo', 'aqlo', W / 2, H * 0.46, { size: 48, wt: 500, ...gf }),
-    T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.62, { size: 14, wt: 500, it: true, ...gf }),
+    // 16 Dec: David asked for a bigger, clearly visible front logo (was 48 pt)
+    T('aqlo logo', 'aqlo', W / 2, H * 0.44, { size: 96, wt: 500, ...gf }),
+    T('Pocket Lab', 'Pocket Lab', W / 2, H * 0.67, { size: 18, wt: 500, it: true, ...gf }),
     // back (her final pouch, 7 Dec): script 'By Aquila Bioscience' with the small Aquila mark under it
     T('By Aquila Bioscience (back)', 'By Aquila Bioscience', W + W / 2, H * 0.47, { font: 'Pinyon Script', size: 20, wt: 400, ...gf }),
     aquilaLayer(W + W / 2, H * 0.56, 8, 'solid', C.gold, 'gold'),
