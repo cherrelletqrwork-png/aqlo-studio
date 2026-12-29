@@ -83,15 +83,34 @@ function puck(r: number, y0: number, y1: number, f: number) {
   p.push([0, y1]); return p
 }
 
-interface Item { key: string; group: THREE.Group; size: THREE.Vector3; tex: { map: THREE.Texture; orm: THREE.Texture; bump: THREE.Texture }; tick: (dt: number, open: number) => void; sig: string; refresh?: (p: Product) => void }
+interface Item { key: string; group: THREE.Group; size: THREE.Vector3; tex: { map: THREE.Texture; orm: THREE.Texture; bump: THREE.Texture; trans?: THREE.Texture; ink?: THREE.Texture }; tick: (dt: number, open: number) => void; sig: string; refresh?: (p: Product) => void }
 
+// See-through bodies: printed ink is opaque, only bare plastic lets light through.
+const tmCache = new Map<string, HTMLCanvasElement>()
+function transMask(p: Product, src: HTMLCanvasElement) {
+  let c = tmCache.get(p.key); if (!c) { c = document.createElement('canvas'); tmCache.set(p.key, c) }
+  if (c.width !== src.width || c.height !== src.height) { c.width = src.width; c.height = src.height }
+  const im = src.getContext('2d')!.getImageData(0, 0, src.width, src.height), d = im.data
+  const h = parseInt(p.colors.body.replace('#', '').slice(0, 6), 16), br = (h >> 16) & 255, bg = (h >> 8) & 255, bb = h & 255
+  for (let i = 0; i < d.length; i += 4) {
+    const dist = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb)
+    const v = dist < 45 ? 255 : Math.max(0, 255 - (dist - 45) * 5)
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255
+  }
+  c.getContext('2d')!.putImageData(im, 0, 0)
+  // Inverse (ink = white) for labels that sit on a separate see-through body
+  let k = tmCache.get(p.key + ':ink'); if (!k) { k = document.createElement('canvas'); tmCache.set(p.key + ':ink', k) }
+  if (k.width !== src.width || k.height !== src.height) { k.width = src.width; k.height = src.height }
+  for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 255 - d[i] }
+  k.getContext('2d')!.putImageData(im, 0, 0); return c
+}
 function makeTex(p: Product) {
   const t = textures(p)
-  return { map: canvasTex(t.color, true), orm: canvasTex(t.orm, false), bump: canvasTex(t.bump, false) }
+  return { map: canvasTex(t.color, true), orm: canvasTex(t.orm, false), bump: canvasTex(t.bump, false), ...(BODY_FIN[p.bodyFin].tr ? { trans: canvasTex(transMask(p, t.color), false), ink: canvasTex(tmCache.get(p.key + ':ink')!, false) } : {}) }
 }
 function artMat(p: Product, tex: Item['tex'], extra: Partial<THREE.MeshPhysicalMaterialParameters> = {}) {
   const f = BODY_FIN[p.bodyFin]
-  return new THREE.MeshPhysicalMaterial({ map: tex.map, roughnessMap: tex.orm, metalnessMap: tex.orm, roughness: 1, metalness: 1, bumpMap: tex.bump, bumpScale: 1.2, clearcoat: f.cc, clearcoatRoughness: 0.18, sheen: f.sheen || 0, transmission: f.tr || 0, thickness: f.tr ? 0.3 : 0, ...extra })
+  return new THREE.MeshPhysicalMaterial({ map: tex.map, roughnessMap: tex.orm, metalnessMap: tex.orm, roughness: 1, metalness: 1, bumpMap: tex.bump, bumpScale: 1.2, clearcoat: f.cc, clearcoatRoughness: 0.18, sheen: f.sheen || 0, transmission: f.tr || 0, thickness: f.tr ? 0.3 : 0, ...(f.tr && tex.trans ? { transmissionMap: tex.trans } : {}), ...extra })
 }
 
 function buildTube(p: Product): Item {
@@ -128,13 +147,13 @@ function buildTube(p: Product): Item {
 function buildMist(p: Product): Item {
   const tex = makeTex(p), d = p.dims, R = d.D! / 20, Hb = d.H! / 10, lh = artSize(p).H / 10
   const root = new THREE.Group()
-  const bodyM = plastic(p.colors.body, p.bodyFin)
+  const bodyM = plastic(p.colors.body, p.bodyFin, (BODY_FIN[p.bodyFin].tr || 0) > 0.9 ? { depthWrite: false } : {})
   const prof: number[][] = [[0, 0]]
   for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + (i / 6) * Math.PI / 2; prof.push([R - 0.3 + 0.3 * Math.cos(a), 0.3 + 0.3 * Math.sin(a)]) }
   for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; prof.push([0.56 * R + (R - 0.56 * R) * Math.cos(a), Hb + 0.95 * Math.sin(a)]) }
   prof.push([0.52 * R, Hb + 1.1])
   root.add(lathe(prof, bodyM, 96))
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, lh, 128, 1, true, -Math.PI / 2), artMat(p, tex, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, lh, 128, 1, true, -Math.PI / 2), artMat(p, tex, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...(tex.ink ? { transmission: 0, transparent: true, alphaMap: tex.ink, depthWrite: false } : {}) }))
   lab.position.y = 0.3 + lh / 2; root.add(lab)
   const rc = Math.max(0.62 * R, 0.8)
   root.add(lathe([[rc * 0.8, Hb + 0.95], [rc, Hb + 0.98], [rc, Hb + 2.2], [rc * 0.93, Hb + 2.3], [rc * 0.45, Hb + 2.3]], p.capFin === 'metal' ? metal(p, 0.28) : plastic(p.colors.cap, p.capFin)))
@@ -305,7 +324,7 @@ export class Studio {
         it.group.traverse(o => { if ((o as THREE.Mesh).isMesh && !o.userData.contact) { o.castShadow = true; o.receiveShadow = true } })
         it.group.userData.key = k; this.items.set(k, it); this.scene.add(it.group)
       } else if (dirty === 'all' || dirty.has(k)) {
-        textures(p); it.tex.map.needsUpdate = it.tex.orm.needsUpdate = it.tex.bump.needsUpdate = true; it.refresh?.(p)
+        const ts = textures(p); it.tex.map.needsUpdate = it.tex.orm.needsUpdate = it.tex.bump.needsUpdate = true; if (it.tex.trans) { transMask(p, ts.color); it.tex.trans.needsUpdate = true; if (it.tex.ink) it.tex.ink.needsUpdate = true }; it.refresh?.(p)
       }
     }
     this.layout(doc)
